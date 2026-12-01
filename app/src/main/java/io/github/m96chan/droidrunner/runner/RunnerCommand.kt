@@ -32,8 +32,8 @@ object RunnerCommand {
 
     /**
      * Deregisters from whatever the runner is currently configured against
-     * (issue #154). It reads `.credentials`, so it only works before those are
-     * cleared — which is why detaching has to come before attaching, not after.
+     * (issue #154). It reads `.credentials`, so it only works before those
+     * are cleared — which is why detaching has to come before attaching, not after.
      */
     fun remove(context: Context, runtimeDir: File, token: String): ProcessBuilder =
         proot(
@@ -46,12 +46,6 @@ object RunnerCommand {
             it.environment().putAll(extraEnv)
         }
 
-    /**
-     * The Context-reading half: the two paths only Android can tell us, and
-     * the one directory that has to exist before proot starts. Everything that
-     * decides *what* proot is asked to do lives in [prootCommand], which needs
-     * no Android runtime and is therefore covered by unit tests.
-     */
     private fun proot(context: Context, dir: File, command: List<String>): ProcessBuilder =
         prootCommand(
             nativeDir = context.applicationInfo.nativeLibraryDir,
@@ -60,12 +54,6 @@ object RunnerCommand {
             command = command,
         )
 
-    /**
-     * Every argument and variable below was arrived at by debugging on a real
-     * phone, and dropping one breaks jobs on device while the build stays
-     * green — hence RunnerCommandTest, which pins each of them with the reason
-     * it is here.
-     */
     internal fun prootCommand(
         nativeDir: String,
         prootTmpDir: String,
@@ -75,7 +63,7 @@ object RunnerCommand {
         val builder = ProcessBuilder(
             listOf(
                 "$nativeDir/libproot.so",
-                "--kill-on-exit", "-0",
+                "--kill-on-exit", "--link2symlink", "-0",
                 "-r", File(dir, "rootfs").absolutePath,
                 "-b", "/dev", "-b", "/proc", "-b", "/sys",
                 "-b", "${File(dir, "home").absolutePath}:/home",
