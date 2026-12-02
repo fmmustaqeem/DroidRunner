@@ -993,3 +993,16 @@ The non-empty library paths shown use `lib/arm64-v8a/`. The `libOpenCL.so` row w
 - This inventory does not change the previously recorded APK signing-certificate comparison. It does not prove byte-for-byte identity between the installed APK and the Run #19 reference artifact.
 - No app, runtime, runner registration, credential, or device setting was changed to collect this screenshot-derived inventory.
 
+### PR #6 follow-up status check (2 December 2026)
+
+A fresh read-only check of PR [#6](https://github.com/fmmustaqeem/DroidRunner/pull/6) and its current head commit was performed after the Android app-inspection inventory was added:
+
+- Current PR state: **OPEN**, not merged; head branch `fix/proot-hardlink-emulation`.
+- Current head commit: `597f981d0f4bee5315974405bf317f4eb292ed70`.
+- GitHub Actions run [#21](https://github.com/fmmustaqeem/DroidRunner/actions/runs/46562532711) is attached to this head commit and completed with **SUCCESS**.
+- Both workflow jobs completed successfully: `build` (including PRoot JNI build and `testDebugUnitTest assembleDebug`) and `tools` (all listed tool/unit checks).
+- The current PR metadata reports `mergeable: false`. The available PR response does not provide a definitive explanation for that value; inspect the branch/base relationship and GitHub's merge-conflict details before any merge attempt.
+- Diff review also noted that this PR removes a substantial set of explanatory comments from `RunnerCommand.kt` and `RunnerCommandTest.kt` (72 deletions versus 15 additions overall). Those deletions are not needed to add the PRoot option and should be considered for restoration to preserve the rationale behind the existing launch-argument tests.
+
+**Decision:** Do not merge PR #6 yet. CI success confirms the code builds and the tests pass, but it does not prove the extension works on the installed Android runtime. No on-device probe, APK installation, runtime modification, dpkg repair, or package operation was performed during this follow-up. Keep the existing device/runtime untouched until the mergeability state and a safe, approved device-test plan are resolved.
+
