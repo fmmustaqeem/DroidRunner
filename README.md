@@ -893,3 +893,15 @@ The following CI artifact is the verified signing-identity reference for the APK
 6. The existing release workflow expects `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. These secrets were not present when the release-signing inspection was attempted; no release signing key has been established by that check.
 
 This section records verification evidence only. It does not authorize an APK install, runtime reinstall, runner re-registration, or any change to the device.
+
+### PR #6 static compatibility review (2 December 2026)
+
+PR [#6 — Enable PRoot hard-link emulation for Android package installs](https://github.com/fmmustaqeem/DroidRunner/pull/6) was reviewed against the exact PRoot source commit pinned by `runtime/build-proot.sh`:
+
+- Pinned PRoot commit: `7266fb3e8516535682f5a9c8f3a7e70f6506eddb`.
+- That source contains the `--link2symlink` option handler, which initializes the link2symlink extension. The option is therefore present in the PRoot revision this repository builds; it is not an option copied from an unrelated newer release.
+- The extension source documents `PROOT_L2S_DIR` as an optional backing directory. If it is unset, the implementation places intermediate entries beside the guest file inside the guest rootfs; when configured, it uses the configured directory. The current DroidRunner invocation does not set `PROOT_L2S_DIR`.
+- CI run [#21](https://github.com/fmmustaqeem/DroidRunner/actions/runs/46562532711) completed successfully. The build job compiled PRoot and completed `testDebugUnitTest assembleDebug`; the tools job also passed.
+- The PR changes the PRoot argument list and adds a unit test asserting the option is present. Those checks establish build-time compatibility and argument construction, not successful hard-link emulation on the actual ZTE Android device.
+
+**Status:** Static source compatibility and CI checks PASS. On-device runtime behavior NOT YET VERIFIED. Keep PR #6 open until a safe device test is designed and approved. Do not run dpkg repair, apt operations, hard-link probes, install a new APK, or alter the installed runtime as part of this review.
