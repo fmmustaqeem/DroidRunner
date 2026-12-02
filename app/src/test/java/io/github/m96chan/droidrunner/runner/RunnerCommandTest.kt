@@ -167,7 +167,7 @@ class RunnerCommandTest {
         assertEquals(
             listOf(
                 "$nativeDir/libproot.so",
-                "--kill-on-exit", "-0",
+                "--kill-on-exit", "--link2symlink", "-0",
                 "-r", "${runtimeDir.absolutePath}/rootfs",
                 "-b", "/dev", "-b", "/proc", "-b", "/sys",
                 "-b", "${runtimeDir.absolutePath}/home:/home",
