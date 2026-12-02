@@ -855,3 +855,41 @@ This section records FM's device-side observations separately from upstream proj
 4. Next investigation should inspect the PRoot invocation/runtime configuration and the prior hard-link test evidence. Any further test must be narrowly scoped, reversible, and avoid the dpkg database.
 5. Record each new test with exact command, full output, device/runtime context, and date. Do not use GitHub Actions for these checks.
 
+## FM verified APK reference (2 December 2026)
+
+The following CI artifact is the verified signing-identity reference for the APK reported as installed on the FM test device. The certificate fingerprints were extracted from the APK's v2 signing block and compared with the fingerprints supplied from the installed app; both SHA-1 and SHA-256 match exactly.
+
+| Field | Verified value |
+| --- | --- |
+| Repository | `fmmustaqeem/DroidRunner` |
+| GitHub Actions run | [Run #19](https://github.com/fmmustaqeem/DroidRunner/actions/runs/45834625058) |
+| Run ID | `45834625058` |
+| Commit | `31a0518f5ec30bfac91cffa09b2b9c3a0725b1be` |
+| Artifact name | `fmdroid` |
+| Artifact ID | `15125760793` |
+| APK filename | `app-debug.apk` |
+| APK size | `31,506,481 bytes` |
+| APK SHA-256 | `c852e420a44c294b0e0056784edc6b36bf6c95262ba483e53e3b54b88cf95fd6` |
+| Artifact ZIP SHA-256 | `f3e024ba6124b64f790b5c4cb1791d1e42b24358b11771bb46c7e6f205788384` |
+| Signing scheme | APK Signature Scheme v2 |
+| Certificate subject / issuer | `C=US, O=Android, CN=Android Debug` |
+| Certificate SHA-1 | `44:BD:DC:35:51:44:57:11:9C:B7:70:F7:9B:B2:C4:F7:32:14:F0:61` |
+| Certificate SHA-256 | `88:5A:4C:40:22:E5:51:69:30:0D:D0:F1:7C:EA:F0:29:8A:5A:9B:4E:CC:91:0C:18:CE:05:FA:8F:82:8A:36:09` |
+
+### What this verification proves
+
+- The Run #19 APK's signing certificate matches the installed APK's supplied SHA-1 and SHA-256 certificate fingerprints.
+- Run #19 is therefore the verified reference artifact for signing-identity comparisons.
+- The APK file SHA-256 above identifies the downloaded Run #19 APK. It has **not** been compared with a SHA-256 computed directly from the APK file currently installed on the phone; byte-for-byte identity with the installed file is not claimed.
+- A matching certificate establishes signing identity, not identical application contents, runtime contents, or device state.
+
+### Safe update and runtime-preservation rules
+
+1. Treat Run #19 as the known signing-certificate reference. Before considering any future APK installation, independently inspect the candidate APK and require its signing-certificate SHA-1 and SHA-256 to match this reference.
+2. Do not uninstall DroidRunner, clear its app data, replace the installed APK, or install a candidate build without explicit user approval.
+3. Preserve the existing app-private Ubuntu runtime, runner registration, and credentials. Uninstalling or clearing app data can remove app-private runtime data and registration state.
+4. Do not assume a newly generated Android debug keystore will reproduce this certificate. The certificate alone does not contain the private signing key.
+5. APK signature matching is a precondition for a safe in-place update, not proof that an update is otherwise compatible. Review versioning, runtime behavior, and device testing separately.
+6. The existing release workflow expects `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. These secrets were not present when the release-signing inspection was attempted; no release signing key has been established by that check.
+
+This section records verification evidence only. It does not authorize an APK install, runtime reinstall, runner re-registration, or any change to the device.
