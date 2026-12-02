@@ -905,3 +905,91 @@ PR [#6 — Enable PRoot hard-link emulation for Android package installs](https:
 - The PR changes the PRoot argument list and adds a unit test asserting the option is present. Those checks establish build-time compatibility and argument construction, not successful hard-link emulation on the actual ZTE Android device.
 
 **Status:** Static source compatibility and CI checks PASS. On-device runtime behavior NOT YET VERIFIED. Keep PR #6 open until a safe device test is designed and approved. Do not run dpkg repair, apt operations, hard-link probes, install a new APK, or alter the installed runtime as part of this review.
+
+## FM Android APK inspection snapshot (2 December 2026)
+
+This section records the Android package-inspection details transcribed from the user's nine screenshots of DroidRunner's installed-app inspection screen. These are screenshot-derived observations, not an independent live device query or a fresh APK manifest extraction.
+
+### App information and installation paths
+
+| Field | Screenshot observation |
+| --- | --- |
+| App / package | DroidRunner / `io.github.m96chan.droidrunner` |
+| Main activity | `io.github.m96chan.droidrunner.MainActivity` |
+| Date installed | 27 November 2026, 8:24 PM |
+| Date updated | 27 November 2026, 8:24 PM |
+| Installer | Package installer |
+| Android user ID | `10569` |
+| Primary ABI | `arm64-v8a` |
+| App flags | `FLAG_DEBUGGABLE`, `FLAG_HARDWARE_ACCELERATED` |
+| Hidden API enforcement | Enforce (dark-grey and black lists) |
+| SELinux display | `default:targetSdkVersion=35:complete` |
+
+**Paths shown by the inspector**
+
+- Source directory: `/data/app/~~Ri_Ggp5e0F0DJHB_M7pOMQ==/io.github.m96chan.droidrunner-rMIbBktfWFZcxJ1WW-509w==`
+- App data directory: `/data/user/0/io.github.m96chan.droidrunner`
+- Device-protected data directory: `/data/user_de/0/io.github.m96chan.droidrunner`
+- Native JNI library directory: `/data/app/~~Ri_Ggp5e0F0DJHB_M7pOMQ==/io.github.m96chan.droidrunner-rMIbBktfWFZcxJ1WW-509w==/lib/arm64`
+
+### Providers
+
+| Provider | Authority | Grant URI permissions | Class |
+| --- | --- | --- | --- |
+| File Provider | `io.github.m96chan.droidrunner.licences` | `true` | `androidx.core.content.FileProvider` |
+| Initialization Provider | `io.github.m96chan.droidrunner.androidx-startup` | `false` | `androidx.startup.InitializationProvider` |
+
+The screenshot showed no entries under the displayed path-permissions or patterns-allowed fields.
+
+### Declared / referenced permissions shown
+
+| Permission | Classification / protection shown |
+| --- | --- |
+| `android.permission.BIND_JOB_SERVICE` | EXTERNAL; signature |
+| `android.permission.DUMP` | EXTERNAL; signature | privileged | development |
+| `io.github.m96chan.droidrunner.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | INTERNAL; signature |
+
+The inspector also displayed the external `android.permission.BIND_...` row associated with `android.permission.BIND_JOB_SERVICE`. The screenshot transcription does not preserve the full first-row label, so it is not expanded beyond the visible text here.
+
+### Receivers
+
+| Receiver | Permission shown | Component class |
+| --- | --- | --- |
+| Profile Install Receiver | `android.permission.DUMP` | `androidx.profileinstaller.ProfileInstallReceiver` |
+| Boot Receiver | None required | `io.github.m96chan.droidrunner.runner.BootReceiver` |
+
+### Services
+
+| Service | Permission shown | Process / component |
+| --- | --- | --- |
+| QNN Service | None required | Process `io.github.m96chan.droidrunner:qnn`; `io.github.m96chan.droidrunner.qnn.QnnService` |
+| Runner Service | None required | `io.github.m96chan.droidrunner.runner.RunnerService` |
+| Watchdog Job Service | `android.permission.BIND_JOB_SERVICE` | `io.github.m96chan.droidrunner.runner.WatchdogJobService` |
+| Floating Overlay Service | None required | `io.github.m96chan.droidrunner.ui.FloatingOverlayService` |
+
+### Native libraries shown
+
+The inspector identified the following packaged native libraries:
+
+| Library | Reported size | ABI / type |
+| --- | ---: | --- |
+| `libandroidx.graphics.path.so` | 10.10 kB | 64-bit, AArch64, shared |
+| `libnnapi_probe.so` | 20.82 kB | 64-bit, AArch64, shared |
+| `libOpenCL.so` | 0 B | Shared-library entry |
+| `libproot-loader.so` | 18.21 kB | 64-bit, AArch64, executable |
+| `libproot-loader32.so` | 6.24 kB | 32-bit, ARM, executable |
+| `libproot.so` | 251 kB | 64-bit, AArch64, shared |
+| `libqnn_probe.so` | 10.80 kB | 64-bit, AArch64, shared |
+| `libtensorflowlite_gpu_jni.so` | 2.03 MB | 64-bit, AArch64, shared |
+| `libtensorflowlite_jni.so` | 3.55 MB | 64-bit, AArch64, shared |
+
+The non-empty library paths shown use `lib/arm64-v8a/`. The `libOpenCL.so` row was shown as a zero-byte entry; this inspection alone does not establish that an OpenCL implementation is usable on the device.
+
+### Interpretation and evidence limits
+
+- The package inspector reports a debuggable, hardware-accelerated app using the ARM64 ABI, with target-SDK-related SELinux display text ending in `targetSdkVersion=35`.
+- The listed components and libraries are what the screenshots displayed. They do not independently prove that each service starts successfully, that the boot receiver is permitted to run under every Android background restriction, or that QNN / NNAPI / GPU acceleration works.
+- The screenshot's app source and data paths identify the installed package locations at the time of inspection. Do not delete or alter these directories manually.
+- This inventory does not change the previously recorded APK signing-certificate comparison. It does not prove byte-for-byte identity between the installed APK and the Run #19 reference artifact.
+- No app, runtime, runner registration, credential, or device setting was changed to collect this screenshot-derived inventory.
+
