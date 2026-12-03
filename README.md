@@ -1006,3 +1006,64 @@ A fresh read-only check of PR [#6](https://github.com/fmmustaqeem/DroidRunner/pu
 
 **Decision:** Do not merge PR #6 yet. CI success confirms the code builds and the tests pass, but it does not prove the extension works on the installed Android runtime. No on-device probe, APK installation, runtime modification, dpkg repair, or package operation was performed during this follow-up. Keep the existing device/runtime untouched until the mergeability state and a safe, approved device-test plan are resolved.
 
+
+
+---
+
+## FM YouTube production runner role and continuity (3 December 2026)
+
+This section documents how the FM-maintained DroidRunner fork may support the separate `mujtabawakil/youtube-shorts-automation` production repository. It does not merge the two repositories or change DroidRunner's general-purpose identity.
+
+### Repository boundary
+
+- DroidRunner repository: `fmmustaqeem/DroidRunner`.
+- Production repository: `mujtabawakil/youtube-shorts-automation`.
+- DroidRunner is the Android app / PRoot / self-hosted GitHub Actions runner. The production repository owns its scripts, story engine, voice/subtitle tools, FFmpeg renderer and YouTube workflow.
+- Register this device only to the intended repository or organization scope. The production workflow must target the correct self-hosted runner labels and verify the expected runtime path before doing device-dependent work.
+- Do not copy production code, credentials, generated media or repository-specific workflow configuration into DroidRunner merely to make the integration appear unified.
+
+### Intended role in the production workflow
+
+DroidRunner can provide real Android ARM64 execution for compatible jobs, including narrowly scoped diagnostics, Python/voice checks, rendering experiments and artifact generation where the device has sufficient storage, memory, dependencies and runtime support.
+
+The production workflow remains responsible for:
+1. research and source collection;
+2. editorial strategy and original script generation;
+3. local voice synthesis and language checks;
+4. FFmpeg video assembly and subtitle rendering;
+5. output validation and artifact packaging;
+6. human approval and optional YouTube publishing.
+
+The broader production roadmap includes Urdu/English subtitles, a human approval gate, optional upload and a proposed 06:00 schedule. These are not DroidRunner app features and must not be represented as already automated by this repository.
+
+### Android runtime preservation and safety
+
+- Preserve the installed app, app-private Ubuntu/PRoot runtime, runner registration and credentials during diagnosis.
+- Do not uninstall DroidRunner, clear app data, replace the APK, re-register the runner, reinstall the runtime, or modify package state without explicit approval.
+- Do not run `dpkg --configure -a`, APT repair/install/upgrade commands, or modify `/var/lib/dpkg/status` / `status-new` while the previously recorded dpkg hard-link/backup issue remains unresolved.
+- Keep device diagnostics read-only unless a separate installation or mutation step is explicitly approved.
+- A successful GitHub Actions build is not proof of on-device behavior. Record the exact device, Android version, runner labels, command, output and artifact for each device test.
+- Do not run untrusted pull-request code on a personal/self-hosted device. Workflow code executes with the runner's device-level access.
+
+### Recorded DroidRunner state and open work
+
+- The README's verified APK reference remains Actions Run #19, artifact `fmdroid`, APK `app-debug.apk`, commit `31a0518f5ec30bfac91cffa09b2b9c3a0725b1be`. Its recorded signing-certificate fingerprints are a reference for comparison, not proof that a future APK has identical contents.
+- PR #6, “Enable PRoot hard-link emulation for Android package installs”, remains OPEN and must not be treated as merged. Its CI build/unit checks passed in Actions Run #21, but on-device hard-link emulation is NOT VERIFIED. The recorded PR metadata reported `mergeable: false`; resolve mergeability and review the diff before considering a merge.
+- The prior PRoot/dpkg investigation recorded ordinary file create/rename as successful and a hard-link denial as the leading explanation for dpkg's `status-old` failure. The exact failing syscall was not independently captured. Do not repeat broad package-manager repair attempts.
+- The latest user-provided terminal evidence in this project history showed Ubuntu 24.04.3 ARM64 under DroidRunner, UID 0 in PRoot, and dpkg 1.22.6 (arm64). These facts are historical observations, not a guarantee of the current live device state.
+- Earlier package-inspector screenshots documented the app package, Android components and ARM64 native libraries. They do not prove that every service or accelerator is operational.
+- The user has also reported using a realme RMX3197 Android 11 device. Confirm which physical device is currently registered before routing a workflow; do not assume the older ZTE runner and the realme device are interchangeable.
+
+### Integration acceptance checklist
+
+Before a production job is routed to DroidRunner:
+- [ ] Confirm the intended repository registration and online runner labels.
+- [ ] Confirm the app and existing runtime are still present; do not reinstall as a preflight shortcut.
+- [ ] Confirm the workflow's expected runtime path and Python executable/shared-library paths.
+- [ ] Check available storage and memory before rendering or model work.
+- [ ] Run read-only diagnostics first and upload their report as an artifact.
+- [ ] Test one small, non-destructive voice/render task before a larger workload.
+- [ ] Keep generated output and logs as artifacts; do not commit large video files or voice models.
+- [ ] Require human approval before any YouTube upload or public release.
+
+**Status language:** “CI passed” means the named GitHub Actions checks passed; “device verified” requires a real on-device execution; “runtime preserved” requires checking the installed app/runtime without modifying it; and “integrated” requires an end-to-end job that actually used this runner.
