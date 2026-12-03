@@ -1080,3 +1080,39 @@ The YouTube production repository's historical Android dependency-install run [#
 - This reinforces the need to validate PR #6's `--link2symlink` change on a device before attempting package-manager recovery. CI alone is not device verification.
 
 No phone, APK, runtime, dpkg database, or package state was changed during this log review.
+
+
+## FM integration and APK verification checkpoint (2026-12-03)
+
+### PR #6: PRoot hard-link emulation
+
+[PR #6](https://github.com/fmmustaqeem/DroidRunner/pull/6) adds PRoot's `--link2symlink` option to the guest launch command and a unit test that checks the option is present. The change is intended to work around Android app-private filesystem hard-link behavior encountered by `dpkg`.
+
+- CI build/test run: [#46786307095](https://github.com/fmmustaqeem/DroidRunner/actions/runs/46786307095).
+- A PR #6 debug APK artifact was produced and inspected on 2026-12-03.
+- The APK contains ARM64 PRoot/loader native libraries and the `droidrunner-device` asset.
+- The APK does **not** contain the Ubuntu rootfs or the complete GitHub Actions runner. Those remain in the separately downloaded, signed runtime bundle, installed during first setup.
+- Archive SHA-256 for the inspected PR #6 APK: `e9ac0d094ba3f7a746aea21ba8c24647ab164b72cc6efa101026a48fe5bbb29e`.
+
+**Verification boundary:** CI proves the build and unit-level command construction; it does not prove that the target phone's filesystem accepts the emulated hard-link operation or that `dpkg --configure -a` succeeds. Do not run package repair/install as a workaround until the PR #6 APK is tested on the intended device with a non-destructive filesystem probe and the result is recorded.
+
+### Main-branch documentation builds
+
+The README-only commits triggered two Android workflows:
+
+- [Run #47090951139](https://github.com/fmmustaqeem/DroidRunner/actions/runs/47090951139) — completed successfully.
+- [Run #47091277474](https://github.com/fmmustaqeem/DroidRunner/actions/runs/47091277474) — completed successfully.
+
+Both produced debug APK artifacts. These are development artifacts, not stable signed releases. They must not be installed over an existing app unless package identity, signing certificate, version code, and runtime/data preservation have been checked.
+
+### Updatable APK and runtime preservation
+
+- The app package is `io.github.m96chan.droidrunner`.
+- Published upgrades must use the same stable release-signing key and a higher version code.
+- A debug-signed APK is not a substitute for the stable release-signed APK.
+- The Ubuntu rootfs and Actions runner are a separately signed, hash-verified runtime bundle; the APK contains the PRoot executables needed to start it.
+- Keep the previous runtime active until a new bundle has passed signature, digest, extraction, and startup checks. A failed install must leave the previous runtime available.
+
+### FM Computer / MCP boundary
+
+DroidRunner remains a general Android execution host. It is not the AI control plane and does not itself implement MCP. FM Computer owns AI/RAG and the future MCP gateway; FM Home owns approvals and orchestration. Only scoped, approved jobs should be dispatched to a specifically registered DroidRunner repository. Do not expose a personal self-hosted runner to untrusted pull-request code.
