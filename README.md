@@ -1067,3 +1067,16 @@ Before a production job is routed to DroidRunner:
 - [ ] Require human approval before any YouTube upload or public release.
 
 **Status language:** “CI passed” means the named GitHub Actions checks passed; “device verified” requires a real on-device execution; “runtime preserved” requires checking the installed app/runtime without modifying it; and “integrated” requires an end-to-end job that actually used this runner.
+
+
+### 2026-12-03 cross-repository evidence — dpkg failure boundary
+
+The YouTube production repository's historical Android dependency-install run [#46561619400](https://github.com/mujtabawakil/youtube-shorts-automation/actions/runs/46561619400), job [142350233112](https://github.com/mujtabawakil/youtube-shorts-automation/actions/runs/46561619400/job/142350233112), was reviewed from its full job log:
+
+- Runner: `android-Z2352N-c17207`, ARM64, UID 0 inside PRoot.
+- Python 3.11.18 was available; reported home filesystem free space was approximately 92 GB at the time.
+- The job stopped at `dpkg --configure -a` with `status-old: Permission denied`, exit code 2.
+- Due to `set -e`, it did not reach APT update or install Fontconfig, Noto fonts, FFmpeg, or Argos. Do not report those dependencies as installed by this run.
+- This reinforces the need to validate PR #6's `--link2symlink` change on a device before attempting package-manager recovery. CI alone is not device verification.
+
+No phone, APK, runtime, dpkg database, or package state was changed during this log review.
