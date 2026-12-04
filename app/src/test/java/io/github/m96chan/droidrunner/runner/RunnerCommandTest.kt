@@ -97,6 +97,16 @@ class RunnerCommandTest {
         )
     }
 
+    @Test fun prootEmulatesHardLinksForAndroidFilesystems() {
+        // Android SELinux can deny link(2) in app-private storage. PRoot's
+        // link2symlink extension emulates hard links as symlinks; dpkg uses
+        // link(2) while creating status-old, so this may unblock package recovery.
+        assertTrue(
+            "hard-link emulation must be enabled for dpkg on Android",
+            invocation().command().contains("--link2symlink"),
+        )
+    }
+
     @Test fun theGuestDiesWithTheAppThatStartedIt() {
         // --kill-on-exit makes proot tear the whole guest down when it exits.
         // Without it a killed service leaves the listener and any job it was
@@ -140,7 +150,7 @@ class RunnerCommandTest {
         // instead, which ignores it — the mount or the uid is then simply gone.
         val command = invocation(listOf("/home/runner/config.sh", "--unattended")).command()
         val env = command.indexOf("/usr/bin/env")
-        listOf("--kill-on-exit", "-0", "-r", "-b", "-w").forEach {
+        listOf("--kill-on-exit", "--link2symlink", "-0", "-r", "-b", "-w").forEach {
             assertTrue("$it is a proot option", command.indexOf(it) in 0 until env)
         }
         assertEquals(
@@ -158,7 +168,7 @@ class RunnerCommandTest {
         assertEquals(
             listOf(
                 "$nativeDir/libproot.so",
-                "--kill-on-exit", "-0",
+                "--kill-on-exit", "--link2symlink", "-0",
                 "-r", "${runtimeDir.absolutePath}/rootfs",
                 "-b", "/dev", "-b", "/proc", "-b", "/sys",
                 "-b", "${runtimeDir.absolutePath}/home:/home",
