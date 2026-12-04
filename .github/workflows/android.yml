@@ -23,6 +23,42 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # The APK's first-install runtime is copied from the upstream signed
+      # runtime release. Verify both the detached manifest signature and the
+      # archive digest before putting either file into Android assets.
+      - name: Fetch and verify the bundled ARM64 runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$(gh release list --repo m96-chan/DroidRunner --limit 100 \
+            --json tagName -q '[.[] | select(.tagName | startswith("runtime-"))][0].tagName')"
+          [ -n "$tag" ] || { echo "::error::No published runtime release found."; exit 1; }
+          mkdir -p runtime/out app/src/main/assets/runtime
+          gh release download "$tag" --repo m96-chan/DroidRunner \
+            --pattern 'droidrunner-runtime-arm64.tar.gz' \
+            --pattern 'runtime-manifest.json' \
+            --pattern 'runtime-manifest.json.sig' \
+            --dir runtime/out
+          key="$(sed -n 's/^droidrunner\.runtimeSigningKeys=//p' gradle.properties)"
+          [ -n "$key" ] || { echo "::error::No trusted runtime signing key configured."; exit 1; }
+          {
+            echo "-----BEGIN PUBLIC KEY-----"
+            echo "$key" | fold -w 64
+            echo "-----END PUBLIC KEY-----"
+          } > runtime/out/trusted.pem
+          base64 -d runtime/out/runtime-manifest.json.sig > runtime/out/manifest.sig
+          openssl dgst -sha256 -verify runtime/out/trusted.pem \
+            -signature runtime/out/manifest.sig runtime/out/runtime-manifest.json
+          expected="$(jq -r '.sha256' runtime/out/runtime-manifest.json)"
+          [[ "$expected" =~ ^[0-9a-fA-F]{64}$ ]]
+          echo "$expected  runtime/out/droidrunner-runtime-arm64.tar.gz" | sha256sum -c -
+          cp runtime/out/droidrunner-runtime-arm64.tar.gz app/src/main/assets/runtime/
+          cp runtime/out/runtime-manifest.json app/src/main/assets/runtime/
+          cp runtime/out/runtime-manifest.json.sig app/src/main/assets/runtime/
+          echo "Bundled runtime tag: $tag"
+          du -h app/src/main/assets/runtime/*
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
