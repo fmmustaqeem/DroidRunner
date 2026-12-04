@@ -15,11 +15,11 @@ import org.junit.Test
 class RunnerCommandTest {
 
     private val nativeDir = "/data/app/io.github.m96chan.droidrunner-1/lib/arm64"
-    private val cacheTmp = "/data/user/0/io.github.m96chan.droidrunner/cache/proot-tmp"
+    private val filesTmp = "/data/user/0/io.github.m96chan.droidrunner/files/proot-tmp"
     private val runtimeDir = File("/data/user/0/io.github.m96chan.droidrunner/files/runner-runtime")
 
     private fun invocation(command: List<String> = listOf("/home/runner/run.sh")) =
-        RunnerCommand.prootCommand(nativeDir, cacheTmp, runtimeDir, command)
+        RunnerCommand.prootCommand(nativeDir, filesTmp, runtimeDir, command)
 
     /** True when [run] appears as consecutive arguments, i.e. as one option. */
     private fun List<String>.hasRun(vararg run: String): Boolean =
@@ -42,10 +42,11 @@ class RunnerCommandTest {
         assertEquals("$nativeDir/libproot-loader32.so", env["PROOT_LOADER_32"])
     }
 
-    @Test fun prootScratchSpaceStaysInsideTheAppCache() {
-        // proot's default scratch directory is the host /tmp, which an Android
-        // app cannot write to; without this it fails before the guest starts.
-        assertEquals(cacheTmp, invocation().environment()["PROOT_TMP_DIR"])
+    @Test fun prootScratchSpaceStaysInPersistentAppFiles() {
+        // Android may purge cacheDir while the runner is alive. Keeping PRoot
+        // scratch files in filesDir means a cache cleanup cannot remove its
+        // working directory underneath an active or restarting listener.
+        assertEquals(filesTmp, invocation().environment()["PROOT_TMP_DIR"])
     }
 
     @Test fun theGuestIsAllowedToRunAsTheRootProotPretendsItIs() {
