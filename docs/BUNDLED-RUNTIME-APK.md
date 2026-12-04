@@ -22,7 +22,7 @@ This is a staged implementation plan, not a claim that the current APK already c
 1. Android CI downloads the latest published `runtime-*` release from `m96-chan/DroidRunner`.
 2. CI verifies the detached manifest signature against the public key in `gradle.properties`.
 3. CI verifies the archive SHA-256 against the signed manifest before copying the archive, manifest and signature into `app/src/main/assets/runtime`.
-4. Gradle keeps the already-compressed `.gz` asset uncompressed inside the APK so the installer can stream it through `AssetManager`.
+4. CI stores the gzip-compressed archive under the `.tar` asset name; Gradle marks `tar` as `noCompress` so Android preserves it as an uncompressed APK entry that `AssetManager.openFd()` can address.
 5. CI checks the exact `assets/runtime/droidrunner-runtime-arm64.tar` entry in the APK and reports its size.
 
 ### Phase B — first-install path
@@ -92,6 +92,8 @@ test is still required; no existing runtime or registration was changed.
 - Branch: `feat/bundled-runtime-apk`.
 - Bundled first-install code and shared archive digest verification are implemented on this branch.
 - Android CI now fetches and verifies the signed upstream runtime before APK assembly.
-- CI verifies the exact `.tar.gz` asset path and APK size; the installer copies the same `.tar.gz` asset through `AssetManager` and verifies its SHA-256.
-- The ZTE device screenshot exposed an Android asset-descriptor failure. AAPT strips the `.gz` suffix from gzip assets when packaging, so CI now deliberately copies the gzip-compressed payload to the `.tar` asset name and marks `tar` as no-compress. The installer opens that exact uncompressed APK asset. A fresh CI run and device install are still required to verify the fix.
+- Successful GitHub Actions run #54 (commit `0587b4a5a2a72826be10fdd2336467245d437d50`): tools checks, native PRoot build, Android unit tests, debug APK assembly, and the exact bundled-runtime APK-entry assertion all passed.
+- Run #54 produced the `app-debug` artifact (219,648,763 bytes; SHA-256 `70b0bba62e4b84f64ebde7ac7b28339946d086bd1bd503df374878d2ab9fe614`); it is a debug-signed build, not a production/release-signed upgrade package.
+- The ZTE device screenshot exposed an Android asset-descriptor failure. AAPT strips `.gz` from gzip asset names, so CI copies the gzip-compressed payload to `droidrunner-runtime-arm64.tar` and Gradle marks `tar` as `noCompress`. The installer opens that exact asset, checks its length and verifies the signed manifest's SHA-256. `TarExtractor` explicitly wraps the input in `GzipCompressorInputStream`, so the `.tar` filename does not change the gzip payload format.
+- CI success verifies packaging and build-time tests only. A clean install, first runtime activation, runner start, APK upgrade/data preservation and cache-cleanup behavior still require on-device tests on the target ZTE ARM64 device.
 - No APK has been installed on a phone; no existing runtime or user data has been modified.
