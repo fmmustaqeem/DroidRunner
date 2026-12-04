@@ -97,3 +97,16 @@ test is still required; no existing runtime or registration was changed.
 - The ZTE device screenshot exposed an Android asset-descriptor failure. AAPT strips `.gz` from gzip asset names, so CI copies the gzip-compressed payload to `droidrunner-runtime-arm64.tar` and Gradle marks `tar` as `noCompress`. The installer opens that exact asset, checks its length and verifies the signed manifest's SHA-256. `TarExtractor` explicitly wraps the input in `GzipCompressorInputStream`, so the `.tar` filename does not change the gzip payload format.
 - CI success verifies packaging and build-time tests only. A clean install, first runtime activation, runner start, APK upgrade/data preservation and cache-cleanup behavior still require on-device tests on the target ZTE ARM64 device.
 - No APK has been installed on a phone; no existing runtime or user data has been modified.
+
+
+## 2026-12-05 integration hardening
+
+The bundled-runtime branch now also carries the Android package-install recovery fix from PR #6:
+
+- PRoot starts with `--link2symlink`, with a regression test asserting the option is present. This is intended to emulate hard links on Android app-private storage, where the earlier device log showed `dpkg` could not create `/var/lib/dpkg/status-old`.
+- The bundled and network runtime installation paths now fail closed if the APK has no trusted runtime-signing public key. A signature that cannot be verified is no longer accepted as a warning-only condition by the installer.
+- The existing test helper still distinguishes `Unverifiable` from `Invalid`; the installer is responsible for refusing the unverifiable state.
+
+**Still not device-verified:** install the new APK only after confirming the release signing certificate matches the installed app. Then restart DroidRunner, run a harmless hard-link create/read/remove probe in a temporary directory, and only if that passes consider a separately approved package-manager recovery test. Do not run `dpkg --configure -a` as part of a blind retry.
+
+The branch changes are CI candidates until a fresh workflow run passes. No phone install, runtime repair, registration change, PR merge, or release publication is implied by this documentation.
