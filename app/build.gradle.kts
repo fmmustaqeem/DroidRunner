@@ -3,9 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Version comes from the v* tag being released, so an installed app always sees
-// a higher versionCode than the one it replaces. Local builds fall back to
-// 0.0.0-dev / code 1, which no published release can be confused with.
+// Release builds derive their version from the v* tag. Development APKs use
+// the next explicit app version so the bundled-runtime test build is newer
+// than the original 0.0.0-dev / code 1 installation.
 val releaseTag: String? = (project.findProperty("droidrunner.releaseTag") as String?)
     ?: System.getenv("DROIDRUNNER_RELEASE_TAG")
 val hasReleaseKey = System.getenv("ANDROID_KEYSTORE_FILE") != null
@@ -37,8 +37,8 @@ android {
         targetSdk = 35
         versionCode = semver?.split(".")?.let { (major, minor, patch) ->
             major.toInt() * 1_000_000 + minor.toInt() * 1_000 + patch.toInt()
-        } ?: 1
-        versionName = semver ?: "0.0.0-dev"
+        } ?: 1000
+        versionName = semver ?: "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -116,6 +116,10 @@ android {
     }
     buildFeatures.compose = true
     buildFeatures.buildConfig = true
+    // The runtime payload is gzip-compressed but stored under a .tar asset name
+    // to prevent AAPT from stripping .gz. Keep it uncompressed in the APK so
+    // AssetManager.openFd can stream it and report its exact byte length.
+    androidResources.noCompress += "tar"
     packaging.resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     // proot must exist as real files under nativeLibraryDir so the app can
     // exec them; run runtime/build-proot.sh once to populate jniLibs.

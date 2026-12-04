@@ -23,6 +23,47 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # The APK's first-install runtime is copied from the upstream signed
+      # runtime release. Verify both the detached manifest signature and the
+      # archive digest before putting either file into Android assets.
+      - name: Fetch and verify the bundled ARM64 runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$(gh release list --repo m96-chan/DroidRunner --limit 100 \
+            --json tagName -q '[.[] | select(.tagName | startswith("runtime-"))][0].tagName')"
+          [ -n "$tag" ] || { echo "::error::No published runtime release found."; exit 1; }
+          mkdir -p runtime/out app/src/main/assets/runtime
+          gh release download "$tag" --repo m96-chan/DroidRunner \
+            --pattern 'droidrunner-runtime-arm64.tar.gz' \
+            --pattern 'runtime-manifest.json' \
+            --pattern 'runtime-manifest.json.sig' \
+            --dir runtime/out
+          key="$(sed -n 's/^droidrunner\.runtimeSigningKeys=//p' gradle.properties)"
+          [ -n "$key" ] || { echo "::error::No trusted runtime signing key configured."; exit 1; }
+          {
+            echo "-----BEGIN PUBLIC KEY-----"
+            echo "$key" | fold -w 64
+            echo "-----END PUBLIC KEY-----"
+          } > runtime/out/trusted.pem
+          base64 -d runtime/out/runtime-manifest.json.sig > runtime/out/manifest.sig
+          openssl dgst -sha256 -verify runtime/out/trusted.pem \
+            -signature runtime/out/manifest.sig runtime/out/runtime-manifest.json
+          expected="$(jq -r '.sha256' runtime/out/runtime-manifest.json)"
+          [[ "$expected" =~ ^[0-9a-fA-F]{64}$ ]]
+          echo "$expected  runtime/out/droidrunner-runtime-arm64.tar.gz" | sha256sum -c -
+          cp runtime/out/droidrunner-runtime-arm64.tar.gz app/src/main/assets/runtime/droidrunner-runtime-arm64.tar
+          cp runtime/out/runtime-manifest.json app/src/main/assets/runtime/
+          cp runtime/out/runtime-manifest.json.sig app/src/main/assets/runtime/
+          echo "Bundled runtime tag: $tag"
+          du -h app/src/main/assets/runtime/*
+          test -s app/src/main/assets/runtime/droidrunner-runtime-arm64.tar
+          test -s app/src/main/assets/runtime/runtime-manifest.json
+          test -s app/src/main/assets/runtime/runtime-manifest.json.sig
+          echo "SOURCE_ASSETS_OK"
+          find app/src/main/assets/runtime -maxdepth 1 -type f -printf '%p %s bytes\\n'
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -32,6 +73,30 @@ jobs:
       - name: Build proot jniLibs
         run: ANDROID_NDK_ROOT="$ANDROID_NDK_LATEST_HOME" runtime/build-proot.sh
       - run: ./gradlew testDebugUnitTest assembleDebug
+      - name: Assert the APK really contains the bundled runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "=== APK OUTPUT FILES ==="
+          find app/build/outputs/apk -type f -printf '%p %s bytes\\n' || true
+          echo "=== MERGED RUNTIME ASSETS ==="
+          find app/build/intermediates -path '*merged_assets*' -type f -name '*runtime*' -printf '%p %s bytes\\n' || true
+          apk="app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$apk"
+          ls -lh "$apk"
+          echo "=== APK RUNTIME ENTRIES ==="
+          unzip -Z1 "$apk" | grep -E '(^|/)runtime|lib/arm64-v8a/libproot.so' || true
+          unzip -Z1 "$apk" | grep -Fxq 'assets/runtime/droidrunner-runtime-arm64.tar'
+          echo "BUNDLED_RUNTIME_ASSET_EXACT_PATH_OK"
+          unzip -l "$apk" | grep -F 'assets/runtime/runtime-manifest.json'
+          unzip -l "$apk" | grep -F 'assets/runtime/runtime-manifest.json.sig'
+          unzip -l "$apk" | grep -F 'lib/arm64-v8a/libproot.so'
+          bytes="$(stat -c %s "$apk")"
+          echo "BUNDLED_APK_BYTES=$bytes"
+          [ "$bytes" -gt $((150 * 1024 * 1024)) ] || {
+            echo "::error::APK is unexpectedly small; the 200MB runtime may be missing."
+            exit 1
+          }
 
       # Everything this project says about who ran a graph is a regex over
       # prose TFLite prints. This fails when the library stops printing it,
