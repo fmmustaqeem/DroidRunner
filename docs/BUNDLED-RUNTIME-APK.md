@@ -15,31 +15,31 @@ This is a staged implementation plan, not a claim that the current APK already c
 - Runtime activation uses a staging/previous directory swap to preserve the working runtime on activation failure.
 - APK release upgrades require a stable signing key; debug-signed artifacts must not be presented as safe upgrades.
 
-## Proposed implementation
+## Implementation progress
 
-### Phase A — build pipeline
+### Phase A — APK asset pipeline
 
-1. Build the runtime bundle on the existing ARM64 CI host using `runtime/build-bundle.sh`.
-2. Make the Android APK build depend on the runtime-bundle artifact (not on a developer's local untracked output).
-3. Package the archive as a compressed APK asset, with its manifest and detached signature.
-4. Add CI assertions that inspect the resulting APK and confirm the runtime asset, manifest, PRoot ARM64 libraries and device CLI are present.
-5. Publish the artifact as a test build only until stable release signing and on-device upgrade checks pass.
+1. Android CI downloads the latest published `runtime-*` release from `m96-chan/DroidRunner`.
+2. CI verifies the detached manifest signature against the public key in `gradle.properties`.
+3. CI verifies the archive SHA-256 against the signed manifest before copying the archive, manifest and signature into `app/src/main/assets/runtime`.
+4. Gradle keeps the already-compressed `.gz` asset uncompressed inside the APK so the installer can stream it through `AssetManager`.
+5. The resulting APK still needs an explicit archive-content assertion and size report in CI.
 
 ### Phase B — first-install path
 
-1. Add an explicit first-install source selector: bundled asset first, signed network bundle as fallback.
-2. Route both sources through the same SHA-256 verification, safe tar extraction, rootfs/runner validation and staging activation code.
-3. Never extract directly over the active runtime.
-4. Keep the runtime in app-private persistent storage. Do not put the live rootfs in cache or a temporary APK extraction directory.
-5. If bundled extraction fails, preserve any existing runtime and offer the signed network installer as recovery.
+1. On a fresh install only, `RuntimeInstaller` checks for the bundled manifest. If it is absent, the existing signed network installer remains available.
+2. If a bundled manifest is present, its detached signature is verified with the same trusted-key configuration as the network path. A present-but-invalid bundle fails closed; it does not silently switch to a different source.
+3. The archive is copied to app-private storage only after a free-space preflight, then checked against the signed SHA-256.
+4. Both bundled and network archives use the same safe tar extractor, rootfs/runner validation, staging directory and rollback-protected activation path.
+5. An existing valid runtime is never replaced merely because a newer APK was installed. Runtime updates continue through the signed release feed.
 
 ### Phase C — upgrade and data preservation
 
-1. Keep APK versioning and runtime versioning separate.
-2. On app upgrade, do not reinstall or replace a valid runtime just because the APK changed.
-3. Carry forward runner registration and user data using the existing activation mechanism.
-4. Require a stable release keystore for release APKs; verify package name, versionCode and signing certificate before upgrade testing.
-5. Test interrupted download, interrupted extraction, insufficient storage, invalid signature, failed activation and rollback.
+1. APK versioning and runtime versioning remain separate.
+2. APK upgrade alone does not trigger runtime replacement.
+3. Runner registration is carried forward by the existing activation mechanism when a runtime is explicitly reinstalled.
+4. Release upgrades still require a stable release keystore; package name, versionCode and signing certificate must be verified before phone testing.
+5. Interrupted extraction, insufficient storage, invalid signature, failed activation and rollback still require regression and device tests.
 
 ## Required bundled software
 
@@ -74,6 +74,8 @@ This is a staged implementation plan, not a claim that the current APK already c
 
 ## Current status
 
-- Branch created from `main`: `feat/bundled-runtime-apk`.
-- This document records the implementation boundary and acceptance criteria.
+- Branch: `feat/bundled-runtime-apk`.
+- Bundled first-install code and shared archive digest verification are implemented on this branch.
+- Android CI now fetches and verifies the signed upstream runtime before APK assembly.
+- Unit coverage includes the shared SHA-256 helper; installer-level Android asset tests and APK content assertions remain.
 - No APK has been installed on a phone; no existing runtime or user data has been modified.
