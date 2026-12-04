@@ -59,6 +59,11 @@ jobs:
           cp runtime/out/runtime-manifest.json.sig app/src/main/assets/runtime/
           echo "Bundled runtime tag: $tag"
           du -h app/src/main/assets/runtime/*
+          test -s app/src/main/assets/runtime/droidrunner-runtime-arm64.tar.gz
+          test -s app/src/main/assets/runtime/runtime-manifest.json
+          test -s app/src/main/assets/runtime/runtime-manifest.json.sig
+          echo "SOURCE_ASSETS_OK"
+          find app/src/main/assets/runtime -maxdepth 1 -type f -printf '%p %s bytes\\n'
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -72,8 +77,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          echo "=== APK OUTPUT FILES ==="
+          find app/build/outputs/apk -type f -printf '%p %s bytes\\n' || true
+          echo "=== MERGED RUNTIME ASSETS ==="
+          find app/build/intermediates -path '*merged_assets*' -type f -name '*runtime*' -printf '%p %s bytes\\n' || true
           apk="app/build/outputs/apk/debug/app-debug.apk"
-          unzip -l "$apk" | grep -F 'assets/runtime/droidrunner-runtime-arm64.tar.gz'
+          test -f "$apk"
+          ls -lh "$apk"
+          echo "=== APK RUNTIME ENTRIES ==="
+          unzip -Z1 "$apk" | grep -E '(^|/)runtime|lib/arm64-v8a/libproot.so' || true
+          unzip -Z1 "$apk" | grep -F 'assets/runtime/droidrunner-runtime-arm64.tar.gz'
           unzip -l "$apk" | grep -F 'assets/runtime/runtime-manifest.json'
           unzip -l "$apk" | grep -F 'assets/runtime/runtime-manifest.json.sig'
           unzip -l "$apk" | grep -F 'lib/arm64-v8a/libproot.so'
