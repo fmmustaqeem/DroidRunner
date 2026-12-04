@@ -298,7 +298,8 @@ fun SetupScreen(
      * rather than sending the user to the dashboard to press Start.
      */
     fun installRuntime() {
-        val manifest = manifestSource() ?: return
+        val manifest = manifestSource()
+        if (manifest == null && !runtime.bundledAvailable) return
         busy = true
         progress = SetupProgress("preparing")
         setupJob = scope.launch {
@@ -443,10 +444,12 @@ fun SetupScreen(
                 config.validate()?.let { error(it) }
                 if (!runtime.installed) {
                     val source = manifestSource()
+                    if (source == null && !runtime.bundledAvailable) {
                         // Says which of the three it was, so a phone that
                         // could not reach GitHub is not told its build is
                         // misconfigured (issue #202).
-                        ?: error(runtimeUnavailableMessage(manifest))
+                        error(runtimeUnavailableMessage(manifest))
+                    }
                     // runInterruptible so Cancel actually breaks the blocking
                     // download and extraction, rather than leaving them running.
                     runInterruptible(Dispatchers.IO) {
@@ -720,13 +723,18 @@ fun SetupScreen(
                 // Ahead of the "checking…" line, because a manifest URL set
                 // under advanced is an answer already and should not wait on a
                 // round-trip it does not depend on (issue #202).
-                RuntimeRecovery.shouldOfferInstall(runtime.installed, manifestSource() != null) -> {
+                RuntimeRecovery.shouldOfferInstall(
+                    runtime.installed, manifestSource() != null || runtime.bundledAvailable,
+                ) -> {
                     Text(
-                        if (configured) {
-                            "no runtime installed — this device is registered but cannot run " +
-                                "anything until one is back (~200MB)"
-                        } else {
-                            "latest release found — downloads automatically when you register (~200MB)"
+                        when {
+                            runtime.bundledAvailable ->
+                                "runtime included in this APK — ready to install (~200MB)"
+                            configured ->
+                                "no runtime installed — this device is registered but cannot run " +
+                                    "anything until one is back (~200MB)"
+                            else ->
+                                "latest release found — downloads automatically when you register (~200MB)"
                         },
                         color = if (configured) BtopColors.Yellow else BtopColors.Dim,
                         style = MaterialTheme.typography.labelMedium,
@@ -1008,7 +1016,7 @@ fun SetupScreen(
             Button(
                 enabled = canRegisterWithSignIn(
                     storedRegistration, selectedTarget, busy,
-                    runtime.installed || manifestSource() != null, runnerStopped,
+                    runtime.installed || manifestSource() != null || runtime.bundledAvailable, runnerStopped,
                 ),
                 colors = ButtonDefaults.buttonColors(containerColor = BtopColors.Green, contentColor = BtopColors.Background),
                 onClick = {
@@ -1067,7 +1075,7 @@ fun SetupScreen(
                     owner = owner,
                     repository = repo,
                     pat = pat,
-                    runtimeAvailable = runtime.installed || manifestSource() != null,
+                    runtimeAvailable = runtime.installed || manifestSource() != null || runtime.bundledAvailable,
                     runnerStopped = runnerStopped,
                 ),
                 colors = ButtonDefaults.buttonColors(containerColor = BtopColors.Green, contentColor = BtopColors.Background),
