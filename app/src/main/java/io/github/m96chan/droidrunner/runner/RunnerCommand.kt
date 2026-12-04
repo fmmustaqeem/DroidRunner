@@ -52,13 +52,26 @@ object RunnerCommand {
      * decides *what* proot is asked to do lives in [prootCommand], which needs
      * no Android runtime and is therefore covered by unit tests.
      */
-    private fun proot(context: Context, dir: File, command: List<String>): ProcessBuilder =
-        prootCommand(
+    private fun proot(context: Context, dir: File, command: List<String>): ProcessBuilder {
+        // Android may purge cacheDir while the foreground runner is alive.
+        // PRoot then fails with "can't create temporary file" even though the
+        // app and runtime remain healthy. Keep scratch space in app-private
+        // filesDir instead, recreate it before every launch, and fail clearly
+        // if Android storage is genuinely unavailable.
+        val prootTmp = File(context.filesDir, "proot-tmp")
+        if (!prootTmp.exists() && !prootTmp.mkdirs()) {
+            error("Cannot create PRoot temporary directory: ${prootTmp.absolutePath}")
+        }
+        check(prootTmp.isDirectory && prootTmp.canWrite()) {
+            "PRoot temporary directory is not writable: ${prootTmp.absolutePath}"
+        }
+        return prootCommand(
             nativeDir = context.applicationInfo.nativeLibraryDir,
-            prootTmpDir = File(context.cacheDir, "proot-tmp").apply { mkdirs() }.absolutePath,
+            prootTmpDir = prootTmp.absolutePath,
             dir = dir,
             command = command,
         )
+    }
 
     /**
      * Every argument and variable below was arrived at by debugging on a real
