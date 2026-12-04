@@ -91,7 +91,7 @@ class RuntimeInstaller(private val context: Context) {
         )) {
             is ManifestSignature.Result.Valid -> progress("bundled manifest signature verified", null)
             is ManifestSignature.Result.Unverifiable ->
-                progress("bundled manifest signature not checked (no trusted key in this build)", null)
+                error("Refusing bundled runtime: this build has no trusted runtime signing key")
             is ManifestSignature.Result.Invalid ->
                 error("Refusing bundled runtime: ${result.reason}")
         }
@@ -233,7 +233,7 @@ class RuntimeInstaller(private val context: Context) {
                 progress("manifest signature verified", null)
 
             is ManifestSignature.Result.Unverifiable ->
-                progress("manifest signature not checked (no trusted key in this build)", null)
+                error("Refusing runtime: this build has no trusted runtime signing key")
 
             is ManifestSignature.Result.Invalid ->
                 error("Refusing this runtime: ${result.reason}")
