@@ -72,6 +72,21 @@ This is a staged implementation plan, not a claim that the current APK already c
 - No package installation or dpkg repair is run on a user's phone as part of CI.
 - The APK is not labelled production-ready until tests run on the target ARM64 Android devices and release-signature compatibility is verified.
 
+## Device finding: persistent PRoot scratch space
+
+The ZTE Z2352N (Android 13 / API 33 / Unisoc T820 ARM64) runner log from
+2026-12-03 showed repeated:
+
+`proot error: can't create temporary file: No such file or directory`
+
+The existing launcher created `PROOT_TMP_DIR` below Android `cacheDir`.
+Android is allowed to purge that directory while the foreground runner is
+alive, leaving PRoot with a path that no longer exists. The launcher now
+creates and validates `filesDir/proot-tmp` before every PRoot process start.
+This is app-private persistent storage, not the purgeable cache. The
+RunnerCommand unit test pins the new path. A device-side restart/cache-cleanup
+test is still required; no existing runtime or registration was changed.
+
 ## Current status
 
 - Branch: `feat/bundled-runtime-apk`.
