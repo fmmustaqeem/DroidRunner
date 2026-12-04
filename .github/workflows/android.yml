@@ -86,7 +86,8 @@ jobs:
           ls -lh "$apk"
           echo "=== APK RUNTIME ENTRIES ==="
           unzip -Z1 "$apk" | grep -E '(^|/)runtime|lib/arm64-v8a/libproot.so' || true
-          unzip -Z1 "$apk" | grep -F 'assets/runtime/droidrunner-runtime-arm64.tar'
+          unzip -Z1 "$apk" | grep -Fxq 'assets/runtime/droidrunner-runtime-arm64.tar.gz'
+          echo "BUNDLED_RUNTIME_ASSET_EXACT_PATH_OK"
           unzip -l "$apk" | grep -F 'assets/runtime/runtime-manifest.json'
           unzip -l "$apk" | grep -F 'assets/runtime/runtime-manifest.json.sig'
           unzip -l "$apk" | grep -F 'lib/arm64-v8a/libproot.so'
