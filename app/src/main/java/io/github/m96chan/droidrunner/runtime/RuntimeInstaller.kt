@@ -41,6 +41,10 @@ class RuntimeInstaller(private val context: Context) {
     fun install(manifestUrl: String, progress: (String, Float?) -> Unit = { _, _ -> }) {
         recover(cleanupPrevious = true)
         require(manifestUrl.startsWith("https://")) { "Manifest must use HTTPS" }
+        // A first install prefers the copy signed into this APK. An existing
+        // runtime always follows the release feed, so an APK update cannot
+        // silently downgrade or replace a valid installation.
+        if (!installed && installBundled(progress)) return
         progress("reading manifest", null)
         // Verify the bytes as served: re-serialising would change what the
         // signature covers.
@@ -54,6 +58,71 @@ class RuntimeInstaller(private val context: Context) {
         val archive = File(context.filesDir, "runtime-download.tar.gz")
         download(manifest, archive, progress)
 
+        activateArchive(manifest, archive, progress)
+    }
+
+    /**
+     * Installs the signed archive shipped in the APK on a genuinely fresh
+     * installation. Missing assets mean this is a network-only/self-build
+     * APK; once a manifest asset exists, any verification or extraction error
+     * is fatal rather than silently falling back to a different runtime.
+     */
+    private fun installBundled(progress: (String, Float?) -> Unit): Boolean {
+        val manifestBytes = try {
+            context.assets.open("runtime/runtime-manifest.json").use { it.readBytes() }
+        } catch (_: java.io.FileNotFoundException) {
+            return false
+        }
+        progress("reading bundled manifest", null)
+        val signature = runCatching {
+            context.assets.open("runtime/runtime-manifest.json.sig").bufferedReader().use { it.readText() }
+        }.getOrNull()
+        when (val result = ManifestSignature.verify(
+            manifestBytes, signature, BuildConfig.RUNTIME_SIGNING_KEYS,
+        )) {
+            is ManifestSignature.Result.Valid -> progress("bundled manifest signature verified", null)
+            is ManifestSignature.Result.Unverifiable ->
+                progress("bundled manifest signature not checked (no trusted key in this build)", null)
+            is ManifestSignature.Result.Invalid ->
+                error("Refusing bundled runtime: ${result.reason}")
+        }
+        val manifest = parseManifest(String(manifestBytes))
+        require(manifest.url.startsWith("https://")) { "Bundled runtime manifest URL must use HTTPS" }
+
+        val archive = File(context.filesDir, "runtime-bundled.tar.gz")
+        try {
+            progress("copying bundled runtime", 0f)
+            context.assets.open("runtime/droidrunner-runtime-arm64.tar.gz").use { input ->
+                archive.outputStream().buffered().use { output ->
+                    val buffer = ByteArray(128 * 1024)
+                    var copied = 0L
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        output.write(buffer, 0, count)
+                        copied += count
+                    }
+                }
+            }
+            check(RuntimeDownload.sha256(archive).equals(manifest.sha256, ignoreCase = true)) {
+                "Bundled runtime SHA-256 mismatch"
+            }
+            checkSpaceFor(archive.length())
+            activateArchive(manifest, archive, progress)
+            return true
+        } catch (failed: Throwable) {
+            archive.delete()
+            throw failed
+        }
+    }
+
+    /** Extracts and activates an already verified archive through the same
+     * staging/rollback path for bundled and downloaded runtime sources. */
+    private fun activateArchive(
+        manifest: RuntimeManifest,
+        archive: File,
+        progress: (String, Float?) -> Unit,
+    ) {
         progress("extracting runtime", null)
         val staging = File(context.filesDir, "runner-runtime.new").apply { deleteRecursively(); mkdirs() }
         try {
@@ -63,17 +132,11 @@ class RuntimeInstaller(private val context: Context) {
             archive.delete()
             throw failed
         }
-        // The bundle is data only (proot ships inside the APK): validate the
-        // pieces the runner needs before activating it.
         check(File(staging, "rootfs/usr/bin/env").exists()) { "Runtime bundle has no rootfs" }
         check(File(staging, "home/runner/run.sh").isFile) { "Runtime bundle has no runner" }
         File(staging, "home/runner/run.sh").setExecutable(true)
         File(staging, "home/runner/config.sh").setExecutable(true)
         File(staging, ".installed").writeText(manifest.version)
-        // Activating replaces the whole directory, and what this device
-        // registered as is stored inside it. Carrying it over is what lets a
-        // registered device reinstall a missing runtime and still be the same
-        // runner afterwards (issue #46).
         RuntimeActivation.activate(
             staging = staging,
             target = runtimeDir,
