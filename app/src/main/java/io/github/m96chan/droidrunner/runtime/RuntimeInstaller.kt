@@ -91,23 +91,22 @@ class RuntimeInstaller(private val context: Context) {
 
         val archive = File(context.filesDir, "runtime-bundled.tar.gz")
         try {
+            // noCompress keeps .gz assets directly addressable through an
+            // AssetFileDescriptor, so storage is checked before copying 200MB.
+            val assetBytes = context.assets.openFd("runtime/droidrunner-runtime-arm64.tar.gz")
+                .use { it.length }
+            check(assetBytes > 0) { "Bundled runtime asset is empty" }
+            checkSpaceFor(assetBytes)
             progress("copying bundled runtime", 0f)
             context.assets.open("runtime/droidrunner-runtime-arm64.tar.gz").use { input ->
                 archive.outputStream().buffered().use { output ->
-                    val buffer = ByteArray(128 * 1024)
-                    var copied = 0L
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        output.write(buffer, 0, count)
-                        copied += count
-                    }
+                    input.copyTo(output, 128 * 1024)
                 }
             }
+            check(archive.length() == assetBytes) { "Bundled runtime asset was truncated" }
             check(RuntimeDownload.sha256(archive).equals(manifest.sha256, ignoreCase = true)) {
                 "Bundled runtime SHA-256 mismatch"
             }
-            checkSpaceFor(archive.length())
             activateArchive(manifest, archive, progress)
             return true
         } catch (failed: Throwable) {
