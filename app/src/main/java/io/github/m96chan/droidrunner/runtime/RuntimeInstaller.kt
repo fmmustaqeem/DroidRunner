@@ -100,8 +100,8 @@ class RuntimeInstaller(private val context: Context) {
 
         val archive = File(context.filesDir, "runtime-bundled.tar.gz")
         try {
-            // noCompress keeps .gz assets directly addressable through an
-            // AssetFileDescriptor, so storage is checked before copying 200MB.
+            // Gradle marks the gzip-compressed payload's .tar asset as no-compress,
+            // so AssetFileDescriptor can report its exact length before copying.
             val assetBytes = context.assets.openFd("runtime/droidrunner-runtime-arm64.tar")
                 .use { it.length }
             check(assetBytes > 0) { "Bundled runtime asset is empty" }
