@@ -30,26 +30,35 @@ class RuntimeInstaller(private val context: Context) {
         recoveryFailed = false
     }
 
-    val installed: Boolean get() = !recoveryFailed && File(runtimeDir, ".installed").isFile
+    val installed: Boolean get() = !recoveryFailed && RuntimeActivation.isRuntime(runtimeDir)
     val installedVersion: String?
         get() = File(runtimeDir, ".installed").takeIf { installed }?.readText()?.trim()
+
+    /** True when this APK carries a first-install runtime manifest asset. */
+    val bundledAvailable: Boolean
+        get() = runCatching {
+            context.assets.open("runtime/runtime-manifest.json").use { }
+            true
+        }.getOrDefault(false)
 
     /**
      * [progress] reports the current phase and, while downloading, how far
      * along it is (0..1); null means the phase has no measurable length.
      */
-    fun install(manifestUrl: String, progress: (String, Float?) -> Unit = { _, _ -> }) {
+    fun install(manifestUrl: String? = null, progress: (String, Float?) -> Unit = { _, _ -> }) {
         recover(cleanupPrevious = true)
-        require(manifestUrl.startsWith("https://")) { "Manifest must use HTTPS" }
         // A first install prefers the copy signed into this APK. An existing
         // runtime always follows the release feed, so an APK update cannot
         // silently downgrade or replace a valid installation.
         if (!installed && installBundled(progress)) return
+        val sourceUrl = manifestUrl?.takeIf { it.isNotBlank() }
+            ?: error("No bundled runtime asset or runtime manifest URL is available")
+        require(sourceUrl.startsWith("https://")) { "Manifest must use HTTPS" }
         progress("reading manifest", null)
         // Verify the bytes as served: re-serialising would change what the
         // signature covers.
-        val manifestBytes = URL(manifestUrl).readBytes()
-        verifySignature(manifestUrl, manifestBytes, progress)
+        val manifestBytes = URL(sourceUrl).readBytes()
+        verifySignature(sourceUrl, manifestBytes, progress)
         val manifest = parseManifest(String(manifestBytes))
         require(manifest.url.startsWith("https://")) { "Runtime must use HTTPS" }
         // Kept under filesDir, not cacheDir: the system is free to reclaim the
