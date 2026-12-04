@@ -23,7 +23,7 @@ This is a staged implementation plan, not a claim that the current APK already c
 2. CI verifies the detached manifest signature against the public key in `gradle.properties`.
 3. CI verifies the archive SHA-256 against the signed manifest before copying the archive, manifest and signature into `app/src/main/assets/runtime`.
 4. Gradle keeps the already-compressed `.gz` asset uncompressed inside the APK so the installer can stream it through `AssetManager`.
-5. The resulting APK still needs an explicit archive-content assertion and size report in CI.
+5. CI checks the exact `assets/runtime/droidrunner-runtime-arm64.tar.gz` entry in the APK and reports its size.
 
 ### Phase B — first-install path
 
@@ -92,5 +92,6 @@ test is still required; no existing runtime or registration was changed.
 - Branch: `feat/bundled-runtime-apk`.
 - Bundled first-install code and shared archive digest verification are implemented on this branch.
 - Android CI now fetches and verifies the signed upstream runtime before APK assembly.
-- Unit coverage includes the shared SHA-256 helper; installer-level Android asset tests and APK content assertions remain.
+- CI verifies the exact `.tar.gz` asset path and APK size; the installer copies the same `.tar.gz` asset through `AssetManager` and verifies its SHA-256.
+- The ZTE device screenshot exposed a filename mismatch (`.tar` in the installer versus `.tar.gz` in the packaged asset). Both references have now been corrected on this branch; a fresh CI run and device install are still required to verify the fix.
 - No APK has been installed on a phone; no existing runtime or user data has been modified.
