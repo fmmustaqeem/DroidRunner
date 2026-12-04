@@ -49,7 +49,7 @@ internal object RuntimeDownload {
         check(!target.exists() || target.delete()) { "Cannot discard invalid download" }
     }
 
-    private fun sha256(file: File): String {
+    internal fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
             val buffer = ByteArray(BUFFER_BYTES)
