@@ -102,12 +102,12 @@ class RuntimeInstaller(private val context: Context) {
         try {
             // noCompress keeps .gz assets directly addressable through an
             // AssetFileDescriptor, so storage is checked before copying 200MB.
-            val assetBytes = context.assets.openFd("runtime/droidrunner-runtime-arm64.tar.gz")
+            val assetBytes = context.assets.openFd("runtime/droidrunner-runtime-arm64.tar")
                 .use { it.length }
             check(assetBytes > 0) { "Bundled runtime asset is empty" }
             checkSpaceFor(assetBytes)
             progress("copying bundled runtime", 0f)
-            context.assets.open("runtime/droidrunner-runtime-arm64.tar.gz").use { input ->
+            context.assets.open("runtime/droidrunner-runtime-arm64.tar").use { input ->
                 archive.outputStream().buffered().use { output ->
                     input.copyTo(output, 128 * 1024)
                 }
