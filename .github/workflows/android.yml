@@ -54,12 +54,12 @@ jobs:
           expected="$(jq -r '.sha256' runtime/out/runtime-manifest.json)"
           [[ "$expected" =~ ^[0-9a-fA-F]{64}$ ]]
           echo "$expected  runtime/out/droidrunner-runtime-arm64.tar.gz" | sha256sum -c -
-          cp runtime/out/droidrunner-runtime-arm64.tar.gz app/src/main/assets/runtime/
+          cp runtime/out/droidrunner-runtime-arm64.tar.gz app/src/main/assets/runtime/droidrunner-runtime-arm64.tar
           cp runtime/out/runtime-manifest.json app/src/main/assets/runtime/
           cp runtime/out/runtime-manifest.json.sig app/src/main/assets/runtime/
           echo "Bundled runtime tag: $tag"
           du -h app/src/main/assets/runtime/*
-          test -s app/src/main/assets/runtime/droidrunner-runtime-arm64.tar.gz
+          test -s app/src/main/assets/runtime/droidrunner-runtime-arm64.tar
           test -s app/src/main/assets/runtime/runtime-manifest.json
           test -s app/src/main/assets/runtime/runtime-manifest.json.sig
           echo "SOURCE_ASSETS_OK"
@@ -86,7 +86,7 @@ jobs:
           ls -lh "$apk"
           echo "=== APK RUNTIME ENTRIES ==="
           unzip -Z1 "$apk" | grep -E '(^|/)runtime|lib/arm64-v8a/libproot.so' || true
-          unzip -Z1 "$apk" | grep -Fxq 'assets/runtime/droidrunner-runtime-arm64.tar.gz'
+          unzip -Z1 "$apk" | grep -Fxq 'assets/runtime/droidrunner-runtime-arm64.tar'
           echo "BUNDLED_RUNTIME_ASSET_EXACT_PATH_OK"
           unzip -l "$apk" | grep -F 'assets/runtime/runtime-manifest.json'
           unzip -l "$apk" | grep -F 'assets/runtime/runtime-manifest.json.sig'
