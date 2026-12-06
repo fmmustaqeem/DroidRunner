@@ -143,6 +143,13 @@ class RuntimeDownloadTest {
         }
     }
 
+    @Test fun sha256ReturnsTheDigestOfBundledBytes() {
+        val target = File(temp.root, "bundled-runtime.tar.gz").apply { writeBytes(archive) }
+        assertEquals(digest, RuntimeDownload.sha256(target))
+        target.writeText("tampered")
+        assertTrue(RuntimeDownload.sha256(target) != digest)
+    }
+
     @Test fun aWholeArchiveIsWritten() {
         val target = File(temp.root, "archive")
         RuntimeDownload.fetch(target, { offset ->

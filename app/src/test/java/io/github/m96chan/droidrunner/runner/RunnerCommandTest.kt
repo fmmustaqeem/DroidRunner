@@ -15,11 +15,11 @@ import org.junit.Test
 class RunnerCommandTest {
 
     private val nativeDir = "/data/app/io.github.m96chan.droidrunner-1/lib/arm64"
-    private val cacheTmp = "/data/user/0/io.github.m96chan.droidrunner/cache/proot-tmp"
+    private val filesTmp = "/data/user/0/io.github.m96chan.droidrunner/files/proot-tmp"
     private val runtimeDir = File("/data/user/0/io.github.m96chan.droidrunner/files/runner-runtime")
 
     private fun invocation(command: List<String> = listOf("/home/runner/run.sh")) =
-        RunnerCommand.prootCommand(nativeDir, cacheTmp, runtimeDir, command)
+        RunnerCommand.prootCommand(nativeDir, filesTmp, runtimeDir, command)
 
     /** True when [run] appears as consecutive arguments, i.e. as one option. */
     private fun List<String>.hasRun(vararg run: String): Boolean =
@@ -42,10 +42,11 @@ class RunnerCommandTest {
         assertEquals("$nativeDir/libproot-loader32.so", env["PROOT_LOADER_32"])
     }
 
-    @Test fun prootScratchSpaceStaysInsideTheAppCache() {
-        // proot's default scratch directory is the host /tmp, which an Android
-        // app cannot write to; without this it fails before the guest starts.
-        assertEquals(cacheTmp, invocation().environment()["PROOT_TMP_DIR"])
+    @Test fun prootScratchSpaceStaysInPersistentAppFiles() {
+        // Android may purge cacheDir while the runner is alive. Keeping PRoot
+        // scratch files in filesDir means a cache cleanup cannot remove its
+        // working directory underneath an active or restarting listener.
+        assertEquals(filesTmp, invocation().environment()["PROOT_TMP_DIR"])
     }
 
     @Test fun theGuestIsAllowedToRunAsTheRootProotPretendsItIs() {
@@ -96,6 +97,16 @@ class RunnerCommandTest {
         )
     }
 
+    @Test fun prootEmulatesHardLinksForAndroidFilesystems() {
+        // Android SELinux can deny link(2) in app-private storage. PRoot's
+        // link2symlink extension emulates hard links as symlinks; dpkg uses
+        // link(2) while creating status-old, so this may unblock package recovery.
+        assertTrue(
+            "hard-link emulation must be enabled for dpkg on Android",
+            invocation().command().contains("--link2symlink"),
+        )
+    }
+
     @Test fun theGuestDiesWithTheAppThatStartedIt() {
         // --kill-on-exit makes proot tear the whole guest down when it exits.
         // Without it a killed service leaves the listener and any job it was
@@ -139,7 +150,7 @@ class RunnerCommandTest {
         // instead, which ignores it — the mount or the uid is then simply gone.
         val command = invocation(listOf("/home/runner/config.sh", "--unattended")).command()
         val env = command.indexOf("/usr/bin/env")
-        listOf("--kill-on-exit", "-0", "-r", "-b", "-w").forEach {
+        listOf("--kill-on-exit", "--link2symlink", "-0", "-r", "-b", "-w").forEach {
             assertTrue("$it is a proot option", command.indexOf(it) in 0 until env)
         }
         assertEquals(
@@ -157,7 +168,7 @@ class RunnerCommandTest {
         assertEquals(
             listOf(
                 "$nativeDir/libproot.so",
-                "--kill-on-exit", "-0",
+                "--kill-on-exit", "--link2symlink", "-0",
                 "-r", "${runtimeDir.absolutePath}/rootfs",
                 "-b", "/dev", "-b", "/proc", "-b", "/sys",
                 "-b", "${runtimeDir.absolutePath}/home:/home",
