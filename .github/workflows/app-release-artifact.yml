@@ -26,7 +26,7 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          if [[ ! "$VERSION" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Version must be major.minor.patch, for example 0.1.1."
             exit 1
           fi
@@ -76,7 +76,7 @@ jobs:
             --pattern 'runtime-manifest.json' \\
             --pattern 'runtime-manifest.json.sig' \\
             --dir runtime/out
-          key="$(sed -n 's/^droidrunner\\.runtimeSigningKeys=//p' gradle.properties)"
+          key="$(sed -n 's/^droidrunner\.runtimeSigningKeys=//p' gradle.properties)"
           [ -n "$key" ] || { echo "::error::No trusted runtime signing key configured."; exit 1; }
           {
             echo "-----BEGIN PUBLIC KEY-----"
