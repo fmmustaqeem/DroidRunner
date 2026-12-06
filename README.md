@@ -1284,3 +1284,31 @@ A separate integration branch, `fix/restore-terminal-safe-2026-12-06`, was creat
 2. Obtain a successful Android CI build and unit-test result.
 3. Only after CI review, prepare a signed, upgradable APK; do not replace the installed app or touch its data/runtime without the separate device-validation step.
 4. On the ZTE Z2352N, verify Terminal opens, starts the Ubuntu shell, accepts commands, shows output, and Start/Stop works without affecting the GitHub Runner.
+
+
+## Terminal restoration CI update — 2026-12-06 (12:21Z)
+
+### Latest build result
+
+- PR: #8 — https://github.com/fmmustaqeem/DroidRunner/pull/8
+- Branch: `fix/restore-terminal-safe-2026-12-06`
+- Tested head commit: `4c97be0eb80268ef59031109c6c47e016535bf1f`
+- Android workflow run: #69 / `47648444239`
+- Result: **SUCCESS** — both `tools` and `build` jobs completed successfully.
+- The initial compile failure on the preceding commit was `Unresolved reference 'TerminalScreen'` in `MainActivity.kt`. The missing `io.github.m96chan.droidrunner.ui.TerminalScreen` import was added in commit `4c97be0`.
+- Successful steps include ARM64 bundled-runtime fetch/verification, PRoot native library build, `testDebugUnitTest assembleDebug`, APK bundled-runtime assertion, TFLite wording check, executed-everywhere check, and artifact upload.
+
+### CI artifact — not a release APK
+
+- Artifact: `app-debug` (GitHub Actions artifact ID `15986754715`).
+- Artifact size: 219,677,611 bytes.
+- This is the workflow's **debug build artifact for CI validation only**. It is not the user's requested stable-key signed, upgradable release APK. Do not install it as an update and do not present it as a release.
+- CI success proves the source compiles, unit-test task succeeds, and the workflow's bundled-runtime assertion passes. It does not prove Terminal behavior on the ZTE phone.
+
+### Remaining release and device gates
+
+- PR #8 remains open and Draft; it has not been merged.
+- No APK has been installed on the phone. Existing app data, Ubuntu runtime, credentials and runner registration remain untouched.
+- A stable release signing identity/keystore must be verified before generating a user-installable APK. Never substitute a debug signing key.
+- Confirm the release versionCode is greater than the installed app's versionCode before any in-place upgrade.
+- After those checks, test Terminal on the ZTE Z2352N: launch shell, run a harmless command, verify output, Stop/Start Shell, and confirm RunnerService remains independent.
