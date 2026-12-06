@@ -26,7 +26,7 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          if [[ ! "$VERSION" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then
             echo "::error::Version must be major.minor.patch, for example 0.1.1."
             exit 1
           fi
@@ -67,14 +67,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="$(gh release list --repo m96-chan/DroidRunner --limit 100 \
+          tag="$(gh release list --repo m96-chan/DroidRunner --limit 100 \\
             --json tagName -q '[.[] | select(.tagName | startswith("runtime-"))][0].tagName')"
           [ -n "$tag" ] || { echo "::error::No published runtime release found."; exit 1; }
           mkdir -p runtime/out app/src/main/assets/runtime
-          gh release download "$tag" --repo m96-chan/DroidRunner \
-            --pattern 'droidrunner-runtime-arm64.tar.gz' \
-            --pattern 'runtime-manifest.json' \
-            --pattern 'runtime-manifest.json.sig' \
+          gh release download "$tag" --repo m96-chan/DroidRunner \\
+            --pattern 'droidrunner-runtime-arm64.tar.gz' \\
+            --pattern 'runtime-manifest.json' \\
+            --pattern 'runtime-manifest.json.sig' \\
             --dir runtime/out
           key="$(sed -n 's/^droidrunner\\.runtimeSigningKeys=//p' gradle.properties)"
           [ -n "$key" ] || { echo "::error::No trusted runtime signing key configured."; exit 1; }
@@ -84,7 +84,7 @@ jobs:
             echo "-----END PUBLIC KEY-----"
           } > runtime/out/trusted.pem
           base64 -d runtime/out/runtime-manifest.json.sig > runtime/out/manifest.sig
-          openssl dgst -sha256 -verify runtime/out/trusted.pem \
+          openssl dgst -sha256 -verify runtime/out/trusted.pem \\
             -signature runtime/out/manifest.sig runtime/out/runtime-manifest.json
           expected="$(jq -r '.sha256' runtime/out/runtime-manifest.json)"
           [[ "$expected" =~ ^[0-9a-fA-F]{64}$ ]]
