@@ -1370,3 +1370,14 @@ A separate integration branch, `fix/restore-terminal-safe-2026-12-06`, was creat
 - Reconfirm the installed app versionCode and release certificate before any in-place upgrade. Never use a debug-signed APK.
 - Device verification remains pending on the ZTE Z2352N: open Terminal, launch the existing Ubuntu shell, run a harmless command, verify output, Stop/Start, and confirm RunnerService remains independent.
 - No app data, installed runtime, credentials, or runner registration were modified during this CI review.
+
+
+## Signed Release APK artifact workflow — 2026-12-06
+
+- Added `.github/workflows/app-release-artifact.yml` on the Terminal restoration branch.
+- It is a manual `workflow_dispatch` workflow: choose a source ref and semantic version (default `0.1.1`).
+- It requires the configured release keystore and its passwords, builds `testDebugUnitTest assembleRelease`, verifies the APK signature, records the signing certificate and APK SHA-256, and uploads the APK as a 30-day GitHub Actions artifact.
+- It does **not** publish a GitHub Release or create a tag.
+- Per the user's instruction, it does not require the new signing certificate to match the previously installed app. A different signing key means Android will not accept it as an in-place update; install is a separate decision.
+- The workflow must first be present on the default branch before GitHub exposes its manual dispatch control. PR #8 is still Draft and has not been merged, so no signed Release APK has been built yet.
+- The workflow uses the same authenticated runtime-bundle verification steps as the existing Android CI before building, so the APK retains the bundled ARM64 Ubuntu runtime.
