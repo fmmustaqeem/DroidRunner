@@ -67,15 +67,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="$(gh release list --repo m96-chan/DroidRunner --limit 100 \\
-            --json tagName -q '[.[] | select(.tagName | startswith("runtime-"))][0].tagName')"
+          tag="$(gh release list --repo m96-chan/DroidRunner --limit 100 --json tagName -q '[.[] | select(.tagName | startswith("runtime-"))][0].tagName')"
           [ -n "$tag" ] || { echo "::error::No published runtime release found."; exit 1; }
           mkdir -p runtime/out app/src/main/assets/runtime
-          gh release download "$tag" --repo m96-chan/DroidRunner \\
-            --pattern 'droidrunner-runtime-arm64.tar.gz' \\
-            --pattern 'runtime-manifest.json' \\
-            --pattern 'runtime-manifest.json.sig' \\
-            --dir runtime/out
+          gh release download "$tag" --repo m96-chan/DroidRunner --pattern 'droidrunner-runtime-arm64.tar.gz' --pattern 'runtime-manifest.json' --pattern 'runtime-manifest.json.sig' --dir runtime/out
           key="$(sed -n 's/^droidrunner\.runtimeSigningKeys=//p' gradle.properties)"
           [ -n "$key" ] || { echo "::error::No trusted runtime signing key configured."; exit 1; }
           {
