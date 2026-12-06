@@ -1341,3 +1341,32 @@ A separate integration branch, `fix/restore-terminal-safe-2026-12-06`, was creat
 - No release tag was created, no release was published, and no APK was installed on the phone.
 - No app data, runtime, credentials, or runner registration were modified.
 - Device verification of Terminal shell launch, command input/output, Stop/Start, and RunnerService independence remains pending on the ZTE Z2352N.
+
+
+## Terminal restoration CI update — 2026-12-06 (12:33Z)
+
+### Latest PR-head validation
+
+- PR: #8 — https://github.com/fmmustaqeem/DroidRunner/pull/8
+- Branch: `fix/restore-terminal-safe-2026-12-06`
+- Tested head: `2764211c74f22ba833144e47ff6ea48e49008972`
+- Android workflow run: #71 / `47649584044`
+- Result: **SUCCESS** — both `tools` and `build` jobs completed successfully.
+- Android unit-test/build task, ARM64 runtime fetch and verification, PRoot native library build, bundled-runtime APK assertion, TFLite wording check, executed-everywhere check, and artifact upload all completed successfully.
+- The tools job passed operator-matrix, runtime CLI, licence-table, action-pin, fleet-roll, workflow-run-block, and app-release workflow tests.
+
+### CI artifact — debug only
+
+- Artifact: `app-debug`, ID `15987936424`.
+- Size: 219,677,598 bytes.
+- GitHub-reported SHA-256: `c9b488e69c38b9eb54fe1f732202a04e9528b72230edbd4beed1cbbdd0d7fd8a`.
+- This is a **debug CI artifact**, not the stable-key signed, upgradable release APK. Do not install it as an update.
+
+### Remaining gates
+
+- PR #8 remains Draft, Open, mergeable, and not merged.
+- No release tag was created, no release was published, and no APK was installed.
+- Actual release secret values/status cannot be read through this review; stable signing identity must be verified by the release workflow before a release build is accepted.
+- Reconfirm the installed app versionCode and release certificate before any in-place upgrade. Never use a debug-signed APK.
+- Device verification remains pending on the ZTE Z2352N: open Terminal, launch the existing Ubuntu shell, run a harmless command, verify output, Stop/Start, and confirm RunnerService remains independent.
+- No app data, installed runtime, credentials, or runner registration were modified during this CI review.
