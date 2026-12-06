@@ -1254,3 +1254,130 @@ The log does **not** prove that a GitHub Actions job was actually accepted or co
 - [ ] Verify runner online status from GitHub and execute a harmless test job.
 - [ ] Investigate the runner auto-update download failure only if it persists; do not treat it as the cause of Terminal being absent.
 
+
+
+## Safe Terminal restoration work (2026-12-06)
+
+A separate integration branch, `fix/restore-terminal-safe-2026-12-06`, was created from the current `main` after PR #7 had merged. Draft PR #8 contains the first integration pass: https://github.com/fmmustaqeem/DroidRunner/pull/8
+
+### Source changes in the draft
+
+- Restore `TerminalScreen.kt` using the existing app-private Ubuntu/PRoot shell implementation.
+- Add a Terminal entry from the Dashboard and a dedicated Terminal screen route in `MainActivity`.
+- Keep Terminal execution in its own Process; it does not start, stop, or own `RunnerService`.
+- Keep the existing Picture-in-Picture implementation. The old PR #2 also replaced PiP with a floating overlay; that unrelated behavior was deliberately excluded.
+- Apply the existing fixed 10sp terminal text/input preference; remove font resize controls.
+- Retain output selection/copy, paste, clear-screen, light/dark display, saved output history, and a Start Shell control after Stop or a failed start.
+- Preserve the existing Dashboard and runner controls.
+
+### Validation and limits
+
+- Draft PR #8 is open; it has not been merged.
+- The PR now reports `mergeable: true`; this only means GitHub currently sees no merge conflict, not that CI or device validation has passed.
+- GitHub Actions Android workflow run #67 (`47633552700`) has been queued for the PR head. Android compilation/unit tests are **pending**, not yet verified.
+- The implementation is a line-oriented Bash shell, not a full PTY terminal. Full-screen TUI/curses apps, job control, raw Ctrl-C and terminal resizing are not claimed.
+- No APK has been released or installed. No phone runtime, app data, credentials, or runner registration was changed.
+
+### Next checks
+
+1. Review the three-file diff and confirm the PR head is current.
+2. Obtain a successful Android CI build and unit-test result.
+3. Only after CI review, prepare a signed, upgradable APK; do not replace the installed app or touch its data/runtime without the separate device-validation step.
+4. On the ZTE Z2352N, verify Terminal opens, starts the Ubuntu shell, accepts commands, shows output, and Start/Stop works without affecting the GitHub Runner.
+
+
+## Terminal restoration CI update — 2026-12-06 (12:21Z)
+
+### Latest build result
+
+- PR: #8 — https://github.com/fmmustaqeem/DroidRunner/pull/8
+- Branch: `fix/restore-terminal-safe-2026-12-06`
+- Tested head commit: `4c97be0eb80268ef59031109c6c47e016535bf1f`
+- Android workflow run: #69 / `47648444239`
+- Result: **SUCCESS** — both `tools` and `build` jobs completed successfully.
+- The initial compile failure on the preceding commit was `Unresolved reference 'TerminalScreen'` in `MainActivity.kt`. The missing `io.github.m96chan.droidrunner.ui.TerminalScreen` import was added in commit `4c97be0`.
+- Successful steps include ARM64 bundled-runtime fetch/verification, PRoot native library build, `testDebugUnitTest assembleDebug`, APK bundled-runtime assertion, TFLite wording check, executed-everywhere check, and artifact upload.
+
+### CI artifact — not a release APK
+
+- Artifact: `app-debug` (GitHub Actions artifact ID `15986754715`).
+- Artifact size: 219,677,611 bytes.
+- This is the workflow's **debug build artifact for CI validation only**. It is not the user's requested stable-key signed, upgradable release APK. Do not install it as an update and do not present it as a release.
+- CI success proves the source compiles, unit-test task succeeds, and the workflow's bundled-runtime assertion passes. It does not prove Terminal behavior on the ZTE phone.
+
+### Remaining release and device gates
+
+- PR #8 remains open and Draft; it has not been merged.
+- No APK has been installed on the phone. Existing app data, Ubuntu runtime, credentials and runner registration remain untouched.
+- A stable release signing identity/keystore must be verified before generating a user-installable APK. Never substitute a debug signing key.
+- Confirm the release versionCode is greater than the installed app's versionCode before any in-place upgrade.
+- After those checks, test Terminal on the ZTE Z2352N: launch shell, run a harmless command, verify output, Stop/Start Shell, and confirm RunnerService remains independent.
+
+
+## Terminal restoration CI update — 2026-12-06 (12:25Z)
+
+### Latest PR-head validation
+
+- PR: #8 — https://github.com/fmmustaqeem/DroidRunner/pull/8
+- Branch: `fix/restore-terminal-safe-2026-12-06`
+- Current tested head: `05ab6e28af2a3cef8790a65b78cb56b68d1c7875`
+- Android workflow run: #70 / `47648902195`
+- Result: **SUCCESS** on the current PR head.
+- Both `tools` and `build` jobs completed successfully.
+- The build completed `testDebugUnitTest assembleDebug`, ARM64 runtime fetch/verification, PRoot native build, bundled-runtime APK assertion, TFLite wording check, executed-everywhere check, and artifact upload.
+- The tools job also completed the operator-matrix, runtime CLI, licence-table, action-pin, fleet-roll, workflow-run-block, and release-workflow tests.
+
+### Artifact boundary
+
+- Artifact: `app-debug`, ID `15987735707`, approximately 219.7 MB.
+- SHA-256 digest reported by GitHub: `0843187609ad01df42174d12e08d54d378b5087fe63212996f44eadbec7141fb`.
+- This remains a **debug CI artifact**, not a stable-key signed release APK. Do not install it as an update.
+
+### Current release and device gates
+
+- PR #8 is still Draft, Open, mergeable, and not merged.
+- Release workflow source requires the configured release keystore and checks its certificate SHA-256 against `CERTIFICATE_SHA_256`; the secret values themselves are not readable through this repository review.
+- Installed app was previously reported as `0.1.0 (1000)`; a `v0.1.1` release would produce versionCode 1001 under the current version formula, subject to confirming the installed version again before upgrade.
+- No release tag was created, no release was published, and no APK was installed on the phone.
+- No app data, runtime, credentials, or runner registration were modified.
+- Device verification of Terminal shell launch, command input/output, Stop/Start, and RunnerService independence remains pending on the ZTE Z2352N.
+
+
+## Terminal restoration CI update — 2026-12-06 (12:33Z)
+
+### Latest PR-head validation
+
+- PR: #8 — https://github.com/fmmustaqeem/DroidRunner/pull/8
+- Branch: `fix/restore-terminal-safe-2026-12-06`
+- Tested head: `2764211c74f22ba833144e47ff6ea48e49008972`
+- Android workflow run: #71 / `47649584044`
+- Result: **SUCCESS** — both `tools` and `build` jobs completed successfully.
+- Android unit-test/build task, ARM64 runtime fetch and verification, PRoot native library build, bundled-runtime APK assertion, TFLite wording check, executed-everywhere check, and artifact upload all completed successfully.
+- The tools job passed operator-matrix, runtime CLI, licence-table, action-pin, fleet-roll, workflow-run-block, and app-release workflow tests.
+
+### CI artifact — debug only
+
+- Artifact: `app-debug`, ID `15987936424`.
+- Size: 219,677,598 bytes.
+- GitHub-reported SHA-256: `c9b488e69c38b9eb54fe1f732202a04e9528b72230edbd4beed1cbbdd0d7fd8a`.
+- This is a **debug CI artifact**, not the stable-key signed, upgradable release APK. Do not install it as an update.
+
+### Remaining gates
+
+- PR #8 remains Draft, Open, mergeable, and not merged.
+- No release tag was created, no release was published, and no APK was installed.
+- Actual release secret values/status cannot be read through this review; stable signing identity must be verified by the release workflow before a release build is accepted.
+- Reconfirm the installed app versionCode and release certificate before any in-place upgrade. Never use a debug-signed APK.
+- Device verification remains pending on the ZTE Z2352N: open Terminal, launch the existing Ubuntu shell, run a harmless command, verify output, Stop/Start, and confirm RunnerService remains independent.
+- No app data, installed runtime, credentials, or runner registration were modified during this CI review.
+
+
+## Signed Release APK artifact workflow — 2026-12-06
+
+- Added `.github/workflows/app-release-artifact.yml` on the Terminal restoration branch.
+- It is a manual `workflow_dispatch` workflow: choose a source ref and semantic version (default `0.1.1`).
+- It requires the configured release keystore and its passwords, builds `testDebugUnitTest assembleRelease`, verifies the APK signature, records the signing certificate and APK SHA-256, and uploads the APK as a 30-day GitHub Actions artifact.
+- It does **not** publish a GitHub Release or create a tag.
+- Per the user's instruction, it does not require the new signing certificate to match the previously installed app. A different signing key means Android will not accept it as an in-place update; install is a separate decision.
+- The workflow must first be present on the default branch before GitHub exposes its manual dispatch control. PR #8 is still Draft and has not been merged, so no signed Release APK has been built yet.
+- The workflow uses the same authenticated runtime-bundle verification steps as the existing Android CI before building, so the APK retains the bundled ARM64 Ubuntu runtime.

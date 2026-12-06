@@ -1,0 +1,133 @@
+name: Signed release APK artifact
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: "Branch, tag, or commit to build (use the reviewed Terminal restoration branch)"
+        required: true
+        default: "fix/restore-terminal-safe-2026-12-06"
+        type: string
+      version:
+        description: "Release version, without v (for example 0.1.1)"
+        required: true
+        default: "0.1.1"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate version
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version must be major.minor.patch, for example 0.1.1."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source_ref }}
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Verify release signing secrets are configured
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Required release signing secret $name is missing."
+              exit 1
+            fi
+          done
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          test -s "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Fetch and verify the bundled ARM64 runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$(gh release list --repo m96-chan/DroidRunner --limit 100 \
+            --json tagName -q '[.[] | select(.tagName | startswith("runtime-"))][0].tagName')"
+          [ -n "$tag" ] || { echo "::error::No published runtime release found."; exit 1; }
+          mkdir -p runtime/out app/src/main/assets/runtime
+          gh release download "$tag" --repo m96-chan/DroidRunner \
+            --pattern 'droidrunner-runtime-arm64.tar.gz' \
+            --pattern 'runtime-manifest.json' \
+            --pattern 'runtime-manifest.json.sig' \
+            --dir runtime/out
+          key="$(sed -n 's/^droidrunner\\.runtimeSigningKeys=//p' gradle.properties)"
+          [ -n "$key" ] || { echo "::error::No trusted runtime signing key configured."; exit 1; }
+          {
+            echo "-----BEGIN PUBLIC KEY-----"
+            echo "$key" | fold -w 64
+            echo "-----END PUBLIC KEY-----"
+          } > runtime/out/trusted.pem
+          base64 -d runtime/out/runtime-manifest.json.sig > runtime/out/manifest.sig
+          openssl dgst -sha256 -verify runtime/out/trusted.pem \
+            -signature runtime/out/manifest.sig runtime/out/runtime-manifest.json
+          expected="$(jq -r '.sha256' runtime/out/runtime-manifest.json)"
+          [[ "$expected" =~ ^[0-9a-fA-F]{64}$ ]]
+          echo "$expected  runtime/out/droidrunner-runtime-arm64.tar.gz" | sha256sum -c -
+          cp runtime/out/droidrunner-runtime-arm64.tar.gz app/src/main/assets/runtime/droidrunner-runtime-arm64.tar
+          cp runtime/out/runtime-manifest.json app/src/main/assets/runtime/
+          cp runtime/out/runtime-manifest.json.sig app/src/main/assets/runtime/
+          test -s app/src/main/assets/runtime/droidrunner-runtime-arm64.tar
+          test -s app/src/main/assets/runtime/runtime-manifest.json
+          test -s app/src/main/assets/runtime/runtime-manifest.json.sig
+          echo "Bundled runtime tag: $tag"
+      - name: Build PRoot native libraries
+        run: ANDROID_NDK_ROOT="$ANDROID_NDK_LATEST_HOME" runtime/build-proot.sh
+
+      - name: Build signed Release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          DROIDRUNNER_RELEASE_TAG: v${{ inputs.version }}
+        run: ./gradlew testDebugUnitTest assembleRelease
+
+      - name: Verify APK signature and report certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --print-certs "$APK" | tee release-certificate.txt
+          if grep -qi "CN=Android Debug" release-certificate.txt; then
+            echo "::error::Debug certificate detected; refusing artifact."
+            exit 1
+          fi
+          sha256sum "$APK" | tee apk-sha256.txt
+
+      - name: Upload signed APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: droidrunner-release-v${{ inputs.version }}
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            release-certificate.txt
+            apk-sha256.txt
+          if-no-files-found: error
+          retention-days: 30
