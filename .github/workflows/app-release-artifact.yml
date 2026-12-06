@@ -79,8 +79,7 @@ jobs:
             echo "-----END PUBLIC KEY-----"
           } > runtime/out/trusted.pem
           base64 -d runtime/out/runtime-manifest.json.sig > runtime/out/manifest.sig
-          openssl dgst -sha256 -verify runtime/out/trusted.pem \\
-            -signature runtime/out/manifest.sig runtime/out/runtime-manifest.json
+          openssl dgst -sha256 -verify runtime/out/trusted.pem -signature runtime/out/manifest.sig runtime/out/runtime-manifest.json
           expected="$(jq -r '.sha256' runtime/out/runtime-manifest.json)"
           [[ "$expected" =~ ^[0-9a-fA-F]{64}$ ]]
           echo "$expected  runtime/out/droidrunner-runtime-arm64.tar.gz" | sha256sum -c -
