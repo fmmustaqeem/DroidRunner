@@ -1273,8 +1273,8 @@ A separate integration branch, `fix/restore-terminal-safe-2026-12-06`, was creat
 ### Validation and limits
 
 - Draft PR #8 is open; it has not been merged.
-- The PR currently reports `mergeable: false`; this is not a successful mergeability or build result and must be rechecked.
-- No GitHub Actions run was returned for the PR head at the time of this checkpoint. Android compilation/unit tests are therefore **not yet verified**.
+- The PR now reports `mergeable: true`; this only means GitHub currently sees no merge conflict, not that CI or device validation has passed.
+- GitHub Actions Android workflow run #67 (`47633552700`) has been queued for the PR head. Android compilation/unit tests are **pending**, not yet verified.
 - The implementation is a line-oriented Bash shell, not a full PTY terminal. Full-screen TUI/curses apps, job control, raw Ctrl-C and terminal resizing are not claimed.
 - No APK has been released or installed. No phone runtime, app data, credentials, or runner registration was changed.
 
