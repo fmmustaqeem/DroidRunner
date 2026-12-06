@@ -1254,3 +1254,33 @@ The log does **not** prove that a GitHub Actions job was actually accepted or co
 - [ ] Verify runner online status from GitHub and execute a harmless test job.
 - [ ] Investigate the runner auto-update download failure only if it persists; do not treat it as the cause of Terminal being absent.
 
+
+
+## Safe Terminal restoration work (2026-12-06)
+
+A separate integration branch, `fix/restore-terminal-safe-2026-12-06`, was created from the current `main` after PR #7 had merged. Draft PR #8 contains the first integration pass: https://github.com/fmmustaqeem/DroidRunner/pull/8
+
+### Source changes in the draft
+
+- Restore `TerminalScreen.kt` using the existing app-private Ubuntu/PRoot shell implementation.
+- Add a Terminal entry from the Dashboard and a dedicated Terminal screen route in `MainActivity`.
+- Keep Terminal execution in its own Process; it does not start, stop, or own `RunnerService`.
+- Keep the existing Picture-in-Picture implementation. The old PR #2 also replaced PiP with a floating overlay; that unrelated behavior was deliberately excluded.
+- Apply the existing fixed 10sp terminal text/input preference; remove font resize controls.
+- Retain output selection/copy, paste, clear-screen, light/dark display, saved output history, and a Start Shell control after Stop or a failed start.
+- Preserve the existing Dashboard and runner controls.
+
+### Validation and limits
+
+- Draft PR #8 is open; it has not been merged.
+- The PR currently reports `mergeable: false`; this is not a successful mergeability or build result and must be rechecked.
+- No GitHub Actions run was returned for the PR head at the time of this checkpoint. Android compilation/unit tests are therefore **not yet verified**.
+- The implementation is a line-oriented Bash shell, not a full PTY terminal. Full-screen TUI/curses apps, job control, raw Ctrl-C and terminal resizing are not claimed.
+- No APK has been released or installed. No phone runtime, app data, credentials, or runner registration was changed.
+
+### Next checks
+
+1. Review the three-file diff and confirm the PR head is current.
+2. Obtain a successful Android CI build and unit-test result.
+3. Only after CI review, prepare a signed, upgradable APK; do not replace the installed app or touch its data/runtime without the separate device-validation step.
+4. On the ZTE Z2352N, verify Terminal opens, starts the Ubuntu shell, accepts commands, shows output, and Start/Stop works without affecting the GitHub Runner.
