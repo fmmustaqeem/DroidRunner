@@ -29,6 +29,7 @@ import io.github.m96chan.droidrunner.security.SecretStore
 import io.github.m96chan.droidrunner.ui.DashboardScreen
 import io.github.m96chan.droidrunner.ui.PipScreen
 import io.github.m96chan.droidrunner.ui.SetupScreen
+import io.github.m96chan.droidrunner.ui.TerminalScreen
 import io.github.m96chan.droidrunner.ui.shouldOfferPip
 import io.github.m96chan.droidrunner.ui.theme.BtopTheme
 import java.io.File
