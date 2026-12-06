@@ -1312,3 +1312,32 @@ A separate integration branch, `fix/restore-terminal-safe-2026-12-06`, was creat
 - A stable release signing identity/keystore must be verified before generating a user-installable APK. Never substitute a debug signing key.
 - Confirm the release versionCode is greater than the installed app's versionCode before any in-place upgrade.
 - After those checks, test Terminal on the ZTE Z2352N: launch shell, run a harmless command, verify output, Stop/Start Shell, and confirm RunnerService remains independent.
+
+
+## Terminal restoration CI update — 2026-12-06 (12:25Z)
+
+### Latest PR-head validation
+
+- PR: #8 — https://github.com/fmmustaqeem/DroidRunner/pull/8
+- Branch: `fix/restore-terminal-safe-2026-12-06`
+- Current tested head: `05ab6e28af2a3cef8790a65b78cb56b68d1c7875`
+- Android workflow run: #70 / `47648902195`
+- Result: **SUCCESS** on the current PR head.
+- Both `tools` and `build` jobs completed successfully.
+- The build completed `testDebugUnitTest assembleDebug`, ARM64 runtime fetch/verification, PRoot native build, bundled-runtime APK assertion, TFLite wording check, executed-everywhere check, and artifact upload.
+- The tools job also completed the operator-matrix, runtime CLI, licence-table, action-pin, fleet-roll, workflow-run-block, and release-workflow tests.
+
+### Artifact boundary
+
+- Artifact: `app-debug`, ID `15987735707`, approximately 219.7 MB.
+- SHA-256 digest reported by GitHub: `0843187609ad01df42174d12e08d54d378b5087fe63212996f44eadbec7141fb`.
+- This remains a **debug CI artifact**, not a stable-key signed release APK. Do not install it as an update.
+
+### Current release and device gates
+
+- PR #8 is still Draft, Open, mergeable, and not merged.
+- Release workflow source requires the configured release keystore and checks its certificate SHA-256 against `CERTIFICATE_SHA_256`; the secret values themselves are not readable through this repository review.
+- Installed app was previously reported as `0.1.0 (1000)`; a `v0.1.1` release would produce versionCode 1001 under the current version formula, subject to confirming the installed version again before upgrade.
+- No release tag was created, no release was published, and no APK was installed on the phone.
+- No app data, runtime, credentials, or runner registration were modified.
+- Device verification of Terminal shell launch, command input/output, Stop/Start, and RunnerService independence remains pending on the ZTE Z2352N.
