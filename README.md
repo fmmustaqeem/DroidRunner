@@ -1208,3 +1208,49 @@ Do not reinstall the runtime merely to address a missing UI. Do not uninstall th
 - [ ] Runner startup status is tested and reported separately from Terminal UI status.
 
 **Current overall status (2026-12-06):** Runtime installation confirmed; Terminal still missing; runner startup failure observed in the screenshot; Terminal restoration and on-device verification remain OPEN. No completion claim should be made until the checklist is tested on the device.
+
+
+## FM DroidRunner runner diagnostics — 2026-12-06 (09:22:42Z)
+
+### Latest device and app report
+
+- App: `DroidRunner 0.1.0 (1000)`
+- Device: `ZTE Z2352N`
+- Android: API 33
+- SoC: Spreadtrum T820 / UMS9620_2h10 / Unisoc T820
+- Labels: `android android-api-33 arm64 soc-spreadtrum-t820-ums9620-2h10-unisoc-t820`
+- Runtime: `runner-2.337.0-ubuntu-24.04.3+runtime-0.3.0`
+- PRoot: `7266fb3e8516`
+
+### What the latest runner log proves
+
+- GitHub authentication succeeded: `Connected to GitHub`.
+- Runner registration succeeded: `Runner successfully added`.
+- Runner settings were saved.
+- Listener started at `2026-12-06T03:47:44Z`.
+- The runner reached `Listening for Jobs` at `03:48:13Z`.
+- Automatic update to runner `2.338.2` failed after three download attempts for the ARM64 runner package.
+- A later connection attempt to `broker.actions.githubusercontent.com:443` reported `Resource temporarily unavailable`; the log then recorded `Connected to GitHub` again.
+
+### Accurate status interpretation
+
+The latest supplied log confirms that the self-hosted runner authenticated, registered, started its listener, and reached the job-listening state. It later reconnected after a transient broker connection error. This is stronger evidence than the earlier startup-failure screenshot and should be treated as the later diagnostic state.
+
+The log does **not** prove that a GitHub Actions job was actually accepted or completed, nor does it prove the runner is still online now. The failed automatic update is a separate issue; it does not establish the cause of the missing Terminal interface.
+
+### Terminal status — unchanged
+
+- User-confirmed: Runtime installation completed.
+- User-confirmed: Terminal interface is still missing from the app.
+- Terminal shell launch and interactive command execution remain unverified.
+- Restoring Terminal must not remove or regress Jobs/dashboard functionality.
+- Do not uninstall the app, clear app data, reinstall Runtime, re-register the runner, or replace the installed APK as part of diagnosis.
+
+### Remaining verification checklist
+
+- [ ] Restore the Terminal UI without removing existing Jobs/dashboard screens.
+- [ ] Verify that Terminal launches the installed Ubuntu/PRoot environment.
+- [ ] Verify command input, output, and basic interactive shell operation.
+- [ ] Verify runner online status from GitHub and execute a harmless test job.
+- [ ] Investigate the runner auto-update download failure only if it persists; do not treat it as the cause of Terminal being absent.
+
