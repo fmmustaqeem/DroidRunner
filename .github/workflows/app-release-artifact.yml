@@ -61,10 +61,43 @@ jobs:
           test -s "$RUNNER_TEMP/release.jks"
           echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
-      - name: Build bundled ARM64 runtime and PRoot
+      - name: Fetch and verify the bundled ARM64 runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          ./runtime/fetch-runtime.sh
-          ANDROID_NDK_ROOT="$ANDROID_NDK_LATEST_HOME" runtime/build-proot.sh
+          set -euo pipefail
+          tag="$(gh release list --repo m96-chan/DroidRunner --limit 100 \
+            --json tagName -q '[.[] | select(.tagName | startswith("runtime-"))][0].tagName')"
+          [ -n "$tag" ] || { echo "::error::No published runtime release found."; exit 1; }
+          mkdir -p runtime/out app/src/main/assets/runtime
+          gh release download "$tag" --repo m96-chan/DroidRunner \
+            --pattern 'droidrunner-runtime-arm64.tar.gz' \
+            --pattern 'runtime-manifest.json' \
+            --pattern 'runtime-manifest.json.sig' \
+            --dir runtime/out
+          key="$(sed -n 's/^droidrunner\\.runtimeSigningKeys=//p' gradle.properties)"
+          [ -n "$key" ] || { echo "::error::No trusted runtime signing key configured."; exit 1; }
+          {
+            echo "-----BEGIN PUBLIC KEY-----"
+            echo "$key" | fold -w 64
+            echo "-----END PUBLIC KEY-----"
+          } > runtime/out/trusted.pem
+          base64 -d runtime/out/runtime-manifest.json.sig > runtime/out/manifest.sig
+          openssl dgst -sha256 -verify runtime/out/trusted.pem \
+            -signature runtime/out/manifest.sig runtime/out/runtime-manifest.json
+          expected="$(jq -r '.sha256' runtime/out/runtime-manifest.json)"
+          [[ "$expected" =~ ^[0-9a-fA-F]{64}$ ]]
+          echo "$expected  runtime/out/droidrunner-runtime-arm64.tar.gz" | sha256sum -c -
+          cp runtime/out/droidrunner-runtime-arm64.tar.gz app/src/main/assets/runtime/droidrunner-runtime-arm64.tar
+          cp runtime/out/runtime-manifest.json app/src/main/assets/runtime/
+          cp runtime/out/runtime-manifest.json.sig app/src/main/assets/runtime/
+          test -s app/src/main/assets/runtime/droidrunner-runtime-arm64.tar
+          test -s app/src/main/assets/runtime/runtime-manifest.json
+          test -s app/src/main/assets/runtime/runtime-manifest.json.sig
+          echo "Bundled runtime tag: $tag"
+      - name: Build PRoot native libraries
+        run: ANDROID_NDK_ROOT="$ANDROID_NDK_LATEST_HOME" runtime/build-proot.sh
 
       - name: Build signed Release APK
         env:
