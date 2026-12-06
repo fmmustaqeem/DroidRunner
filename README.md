@@ -1116,3 +1116,95 @@ Both produced debug APK artifacts. These are development artifacts, not stable s
 ### FM Computer / MCP boundary
 
 DroidRunner remains a general Android execution host. It is not the AI control plane and does not itself implement MCP. FM Computer owns AI/RAG and the future MCP gateway; FM Home owns approvals and orchestration. Only scoped, approved jobs should be dispatched to a specifically registered DroidRunner repository. Do not expose a personal self-hosted runner to untrusted pull-request code.
+
+---
+
+## FM DroidRunner Terminal missing / runtime installed checkpoint (2026-12-06)
+
+This checkpoint records the user's latest on-device report and the current troubleshooting boundary. It is an evidence log, not a claim that the Terminal has been restored or that the runner is healthy.
+
+### User-confirmed state
+
+- On 2026-12-06, the user confirmed that the separately delivered DroidRunner runtime has now installed successfully.
+- After that installation, the user confirmed that the Terminal is still missing from the app. Runtime installation therefore must not be described as Terminal restoration.
+- The Terminal is a required part of the FM-maintained app experience. The current task is to restore the Terminal UI and its existing functionality, not to replace it with the Jobs/diagnostics dashboard.
+- No new APK has been confirmed installed as part of this checkpoint. Do not infer that the latest installed APK, source branch, or build artifact are identical.
+
+### Device information transcribed from the 2026-12-06 screenshot
+
+| Field | Screenshot observation |
+| --- | --- |
+| Device | ZTE Z2352N |
+| Android / API | Android API 33 |
+| Architecture | ARM64 |
+| SoC | Spreadtrum / Unisoc T820 (UMS9620 family text was visible) |
+| Memory | 4.4 GB / 7.3 GB used |
+| App/device storage display | 138 GB / 230 GB used |
+| Screen shown | DroidRunner Jobs / device diagnostics |
+| Terminal | Not visible in the shown app screen |
+| Runner | Startup failure was displayed after boot; the message indicated that the device was not fit and the runner could not start |
+
+These values are transcribed from the user's screenshot, not from a fresh device query. The screenshot does not establish the exact reason the device was marked unfit, nor does it prove that the Terminal code was removed from the installed APK. The missing UI and the runner startup failure must be diagnosed as separate symptoms until evidence connects them.
+
+### Repository investigation notes — last reported state on 2026-12-06
+
+A prior repository review reported the following; refresh these refs before merging or building because branch and PR state can change:
+
+- The reviewed `main` source at commit `e1a4042` did not contain the expected FM Terminal UI.
+- The earlier Terminal implementation was reported on branch `feat/fmdroid-terminal-ui-2026-11-10`.
+- PRs #2 and #3 were reported as unmerged at the time of that review.
+- Actions Run #19 (artifact `fmdroid`, APK `app-debug.apk`, source commit `31a0518f5ec30bfac91cffa09b2b9c3a0725b1be`) is the previously documented signing-certificate reference. Its successful build does not prove that the currently installed APK contains the Terminal or that it was installed on this device.
+- A later README checkpoint records that Run #19's certificate fingerprints matched the installed APK fingerprints supplied for comparison. This is a signing-identity comparison only; it is not proof of byte-for-byte APK identity or feature completeness.
+
+### Required Terminal behavior to preserve and restore
+
+The restoration must retain the established Terminal experience and must not remove or silently redesign these capabilities:
+
+- Terminal screen and terminal output view.
+- Ubuntu / PRoot shell access using the installed runtime.
+- Start Shell and Stop Shell controls.
+- Command input and usable terminal output.
+- Copy and Paste actions.
+- Clear terminal output action.
+- Existing font-size controls / terminal readability controls.
+- Existing dashboard and Jobs/device diagnostics screens; restoring Terminal must not remove these.
+- Runtime, app-private Ubuntu data, runner registration and credentials must remain intact.
+
+Do not substitute a screenshot, placeholder panel, web terminal mock-up, or dashboard-only screen for a working shell connected to the installed runtime.
+
+### Runtime and data status
+
+- **Runtime installation:** USER-CONFIRMED SUCCESS on 2026-12-06.
+- **Terminal UI:** STILL MISSING after runtime installation, user-confirmed.
+- **Ubuntu shell launch:** NOT VERIFIED in this checkpoint.
+- **Runner startup / listening:** NOT VERIFIED; the screenshot displayed a device-unfit startup failure.
+- **Existing Ubuntu data and runner registration:** PRESERVATION REQUIRED; their current contents and integrity have not been independently checked in this checkpoint.
+- **New APK installation / upgrade:** NOT CONFIRMED by this checkpoint.
+
+Do not reinstall the runtime merely to address a missing UI. Do not uninstall the app, clear app data, delete app-private directories, re-register the runner, or replace the installed APK as a diagnostic shortcut. Preserve the installed runtime and user data.
+
+### Next engineering steps and acceptance criteria
+
+1. Read the current `main` branch, Terminal feature branch, and PR #2 / #3 diffs. Identify the exact source changes that provide the last known working Terminal.
+2. Restore the Terminal implementation to the intended app navigation while preserving the Jobs/dashboard screens and current runtime integration.
+3. Inspect the runtime-to-shell launch path and the runner's device-unfit reason independently. Do not assume fixing the Terminal UI will also fix runner startup.
+4. Add or update tests for Terminal navigation, shell start/stop state, command input/output wiring, and the Copy/Paste/Clear/font controls where the existing architecture permits.
+5. Build a candidate APK with a higher version code. Before any installation, verify package identity, signing-certificate continuity, release signing, and upgrade compatibility. A debug-signed APK is not an acceptable substitute for the required upgradable signed APK.
+6. Install only after the candidate passes the signing/version checks and the user-approved preservation plan. Do not uninstall or clear data.
+7. Verify on the ZTE Z2352N that the Terminal opens, starts the existing Ubuntu shell, accepts a harmless command, displays its output, and that Stop Shell and the existing controls work.
+8. Separately verify the runner's startup/online state and record the actual device-fit reason if it remains blocked.
+
+### Completion checklist
+
+- [ ] Terminal navigation is present in the APK.
+- [ ] Terminal is connected to the already-installed Ubuntu / PRoot runtime.
+- [ ] Start Shell and Stop Shell work.
+- [ ] Command input and output work.
+- [ ] Copy, Paste, Clear and font controls work.
+- [ ] Jobs/dashboard and diagnostics remain available.
+- [ ] Existing app-private Ubuntu data, credentials and runner registration are preserved.
+- [ ] Candidate APK has a higher version code and the correct stable signing identity.
+- [ ] In-place upgrade is verified without uninstalling or clearing app data.
+- [ ] Runner startup status is tested and reported separately from Terminal UI status.
+
+**Current overall status (2026-12-06):** Runtime installation confirmed; Terminal still missing; runner startup failure observed in the screenshot; Terminal restoration and on-device verification remain OPEN. No completion claim should be made until the checklist is tested on the device.
