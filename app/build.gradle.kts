@@ -37,8 +37,8 @@ android {
         targetSdk = 35
         versionCode = semver?.split(".")?.let { (major, minor, patch) ->
             major.toInt() * 1_000_000 + minor.toInt() * 1_000 + patch.toInt()
-        } ?: 1000
-        versionName = semver ?: "0.1.0"
+        } ?: 1002
+        versionName = semver ?: "0.1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
