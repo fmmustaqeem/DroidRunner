@@ -251,7 +251,7 @@ fun TerminalScreen(
                 val command = input.text
                 if (command.isNotBlank()) {
                     appendLine("$ $command")
-                    runCatching { session.send(command) }
+                    runCatching { terminalService?.send(command) ?: error("Terminal service is not connected.") }
                         .onFailure { appendLine("[send error] ${it.message}") }
                     input = TextFieldValue("")
                 }
