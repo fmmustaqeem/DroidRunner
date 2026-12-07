@@ -150,6 +150,8 @@ class MainActivity : ComponentActivity() {
         }
         val intent = Intent(this, FloatingOverlayService::class.java)
         if (enabled) {
+            // Disable auto-PiP immediately, before the next composition pass.
+            offerPip(false)
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
         } else {
             stopService(intent)
