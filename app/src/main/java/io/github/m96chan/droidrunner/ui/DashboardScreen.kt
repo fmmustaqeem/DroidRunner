@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,6 +18,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -77,31 +79,49 @@ fun DashboardScreen(
 
 @Composable
 private fun Header(capabilities: DeviceCapabilities, runner: RunnerSnapshot, onOpenSetup: () -> Unit, onOpenTerminal: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("DroidRunner", style = MaterialTheme.typography.headlineMedium, color = BtopColors.Text)
-        Spacer(Modifier.weight(1f))
-        Text("● ", color = runner.state.color(), style = MaterialTheme.typography.bodyLarge)
-        Text(runner.label(), color = runner.state.color(), style = MaterialTheme.typography.bodyMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        // Keep navigation controls in their own row. A long runner state such
+        // as "Listening for jobs" must never consume their width or cover them.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "DroidRunner",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.headlineMedium,
+                color = BtopColors.Text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            TextButton(
+                onClick = onOpenTerminal,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                colors = ButtonDefaults.textButtonColors(contentColor = BtopColors.Cyan),
+            ) { Text("Terminal", maxLines = 1) }
+            TextButton(
+                onClick = onOpenSetup,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                colors = ButtonDefaults.textButtonColors(contentColor = BtopColors.Yellow),
+            ) { Text("Setup", maxLines = 1) }
+        }
+        // Runner status is deliberately on a separate, bounded line.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("● ", color = runner.state.color(), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                runner.label(),
+                modifier = Modifier.weight(1f),
+                color = runner.state.color(),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Text(
-            "Terminal",
-            color = BtopColors.Cyan,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.clickable { onOpenTerminal() }.padding(start = 10.dp),
-        )
-        Text(
-            "⚙",
-            color = BtopColors.Yellow,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier
-                .clickable { onOpenSetup() }
-                .padding(start = 12.dp, top = 2.dp, bottom = 2.dp, end = 2.dp),
+            "${capabilities.manufacturer} ${capabilities.model} · ${capabilities.labels().sorted().joinToString(" ")}",
+            color = BtopColors.Dim,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
-    Text(
-        "${capabilities.manufacturer} ${capabilities.model} · ${capabilities.labels().sorted().joinToString(" ")}",
-        color = BtopColors.Dim,
-        style = MaterialTheme.typography.labelSmall,
-    )
 }
 
 @Composable
