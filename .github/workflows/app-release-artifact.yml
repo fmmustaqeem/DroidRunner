@@ -49,9 +49,10 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          CERTIFICATE_SHA_256: ${{ secrets.CERTIFICATE_SHA_256 }}
         run: |
           set -euo pipefail
-          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD CERTIFICATE_SHA_256; do
             if [ -z "${!name}" ]; then
               echo "::error::Required release signing secret $name is missing."
               exit 1
@@ -103,6 +104,8 @@ jobs:
 
       - name: Verify APK signature and report certificate
         shell: bash
+        env:
+          EXPECTED_CERT_SHA256: ${{ secrets.CERTIFICATE_SHA_256 }}
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
@@ -113,6 +116,17 @@ jobs:
             echo "::error::Debug certificate detected; refusing artifact."
             exit 1
           fi
+          expected="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ' :\t\r\n' | tr '[:upper:]' '[:lower:]')"
+          actual="$(awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' release-certificate.txt | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [[ ! "$expected" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::CERTIFICATE_SHA_256 must contain the expected 64-character SHA-256 fingerprint."
+            exit 1
+          fi
+          if [[ ! "$actual" =~ ^[0-9a-f]{64}$ || "$actual" != "$expected" ]]; then
+            echo "::error::APK certificate fingerprint does not match CERTIFICATE_SHA_256; refusing artifact."
+            exit 1
+          fi
+          echo "APK signing certificate matches the pinned SHA-256 fingerprint."
           sha256sum "$APK" | tee apk-sha256.txt
 
       - name: Upload signed APK artifact
