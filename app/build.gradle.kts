@@ -37,8 +37,8 @@ android {
         targetSdk = 35
         versionCode = semver?.split(".")?.let { (major, minor, patch) ->
             major.toInt() * 1_000_000 + minor.toInt() * 1_000 + patch.toInt()
-        } ?: 1000
-        versionName = semver ?: "0.1.0"
+        } ?: 1002
+        versionName = semver ?: "0.1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -138,6 +138,9 @@ val generatedAssets = layout.buildDirectory.dir("generated/deviceCliAsset")
 
 val copyDeviceCli = tasks.register<Copy>("copyDeviceCli") {
     from(rootProject.file("runtime/droidrunner-device"))
+    // Bundle the repository's exact README into assets/README.md so the
+    // documentation always comes from the same source commit as the APK.
+    from(rootProject.file("README.md"))
     into(generatedAssets)
 }
 

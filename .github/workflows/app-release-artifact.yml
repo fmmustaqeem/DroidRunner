@@ -127,6 +127,9 @@ jobs:
             exit 1
           fi
           echo "APK signing certificate matches the pinned SHA-256 fingerprint."
+          unzip -Z1 "$APK" | grep -Fxq 'assets/README.md'
+          unzip -p "$APK" assets/README.md | cmp - README.md
+          echo "APK README asset matches the checked-out source README."
           sha256sum "$APK" | tee apk-sha256.txt
 
       - name: Upload signed APK artifact
@@ -137,5 +140,6 @@ jobs:
             app/build/outputs/apk/release/app-release.apk
             release-certificate.txt
             apk-sha256.txt
+            README.md
           if-no-files-found: error
           retention-days: 30
