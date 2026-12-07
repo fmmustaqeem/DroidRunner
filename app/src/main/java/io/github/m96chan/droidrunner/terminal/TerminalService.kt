@@ -189,12 +189,8 @@ class TerminalService : Service() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        return if (Build.VERSION.SDK_INT >= 26) {
-            Notification.Builder(this, CHANNEL_ID)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(this)
-        }.setSmallIcon(android.R.drawable.ic_menu_view)
+        return Notification.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_menu_view)
             .setContentTitle("DroidRunner Ubuntu Terminal")
             .setContentText("Terminal session is running in the background")
             .setContentIntent(openApp)
