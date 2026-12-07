@@ -102,6 +102,15 @@ class FloatingOverlayService : Service() {
             stopSelf()
             return
         }
+        // Restore saved coordinates safely after rotation or display-size
+        // changes. The window remains freely movable; only fully off-screen
+        // positions are prevented.
+        label.post {
+            val (x, y) = clampPosition(params.x, params.y)
+            params.x = x
+            params.y = y
+            if (attached) runCatching { windowManager.updateViewLayout(label, params) }
+        }
 
         collector = scope.launch {
             RunnerStatus.snapshot.collect { runner ->
@@ -131,8 +140,12 @@ class FloatingOverlayService : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     // Apply the finger delta directly. Do not snap to an edge
                     // or force the window back to its initial coordinates.
-                    params.x = startX + event.rawX.toInt() - downX
-                    params.y = startY + event.rawY.toInt() - downY
+                    val (x, y) = clampPosition(
+                        startX + event.rawX.toInt() - downX,
+                        startY + event.rawY.toInt() - downY,
+                    )
+                    params.x = x
+                    params.y = y
                     if (attached) runCatching { windowManager.updateViewLayout(label, params) }
                     return true
                 }
@@ -144,6 +157,13 @@ class FloatingOverlayService : Service() {
             }
             return true
         }
+    }
+
+    private fun clampPosition(x: Int, y: Int): Pair<Int, Int> {
+        val metrics = resources.displayMetrics
+        val maxX = (metrics.widthPixels - label.width).coerceAtLeast(0)
+        val maxY = (metrics.heightPixels - label.height).coerceAtLeast(0)
+        return x.coerceIn(0, maxX) to y.coerceIn(0, maxY)
     }
 
     private fun savePosition() {
