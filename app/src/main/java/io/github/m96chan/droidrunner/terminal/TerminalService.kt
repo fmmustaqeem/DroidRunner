@@ -133,6 +133,9 @@ class TerminalService : Service() {
             output.newLine()
             output.flush()
         }
+        // The service is the single owner of the persisted transcript. Echo
+        // commands here so UI recreation cannot overwrite or omit them.
+        publishLine("$ $command")
     }
 
     fun stopShell() {
