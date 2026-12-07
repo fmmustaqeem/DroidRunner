@@ -62,6 +62,21 @@ jobs:
           test -s "$RUNNER_TEMP/release.jks"
           echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
+      - name: Require the verified installed-app signing identity
+        shell: bash
+        env:
+          EXPECTED_INSTALLED_CERT_SHA256: "885A4C4022E55169300DD0F17CEAF0298A5A9B4ECC910C18CE05FA8F828A3609"
+          CONFIGURED_CERT_SHA256: ${{ secrets.CERTIFICATE_SHA_256 }}
+        run: |
+          set -euo pipefail
+          expected="$(printf '%s' "$EXPECTED_INSTALLED_CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          configured="$(printf '%s' "$CONFIGURED_CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [[ "$configured" != "$expected" ]]; then
+            echo "::error::Configured release key does not match the certificate verified against the installed DroidRunner app. Refusing to build an incompatible update."
+            exit 1
+          fi
+          echo "Configured signing identity matches the verified installed-app certificate."
+
       - name: Fetch and verify the bundled ARM64 runtime
         env:
           GH_TOKEN: ${{ github.token }}
