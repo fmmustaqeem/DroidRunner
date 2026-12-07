@@ -46,6 +46,8 @@ fun DashboardScreen(
     monitor: SystemMonitor,
     onOpenSetup: () -> Unit,
     onOpenTerminal: () -> Unit,
+    floatingEnabled: Boolean,
+    onToggleFloating: () -> Unit,
     onStartRunner: () -> Unit,
     onStopRunner: () -> Unit,
 ) {
@@ -62,7 +64,7 @@ fun DashboardScreen(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Header(capabilities, runner, onOpenSetup, onOpenTerminal)
+        Header(capabilities, runner, onOpenSetup, onOpenTerminal, floatingEnabled, onToggleFloating)
         CpuPanel(system)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MemPanel(system, Modifier.weight(1f))
@@ -76,7 +78,7 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun Header(capabilities: DeviceCapabilities, runner: RunnerSnapshot, onOpenSetup: () -> Unit, onOpenTerminal: () -> Unit) {
+private fun Header(capabilities: DeviceCapabilities, runner: RunnerSnapshot, onOpenSetup: () -> Unit, onOpenTerminal: () -> Unit, floatingEnabled: Boolean, onToggleFloating: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text("DroidRunner", style = MaterialTheme.typography.headlineMedium, color = BtopColors.Text)
         Spacer(Modifier.weight(1f))
@@ -87,6 +89,12 @@ private fun Header(capabilities: DeviceCapabilities, runner: RunnerSnapshot, onO
             color = BtopColors.Cyan,
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.clickable { onOpenTerminal() }.padding(start = 10.dp),
+        )
+        Text(
+            if (floatingEnabled) "Hide" else "Float",
+            color = if (floatingEnabled) BtopColors.Yellow else BtopColors.Cyan,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.clickable { onToggleFloating() }.padding(start = 8.dp),
         )
         Text(
             "⚙",
