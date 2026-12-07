@@ -46,7 +46,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.m96chan.droidrunner.terminal.TerminalService
-import io.github.m96chan.droidrunner.runtime.RuntimeInstaller
 
 private val TerminalBackground = Color(0xFF101418)
 private val TerminalText = Color.White
@@ -59,9 +58,6 @@ private const val TERMINAL_HISTORY_LIMIT = 1200
 
 @Composable
 fun TerminalScreen(
-    runtime: RuntimeInstaller,
-    nativeLibraryDir: String,
-    cacheDir: java.io.File,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
