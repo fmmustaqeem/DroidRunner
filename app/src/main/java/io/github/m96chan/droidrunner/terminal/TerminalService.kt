@@ -73,12 +73,27 @@ class TerminalService : Service() {
 
     override fun onBind(intent: Intent?): IBinder = binder
 
-    fun addOutputListener(listener: OutputListener) {
-        listeners.add(listener)
-    }
+    /**
+     * Register and snapshot atomically with publishLine(). This closes the
+     * startup race where the service could print the shell-ready banner before
+     * the Activity finished binding, leaving the UI transcript stale.
+     */
+    fun addOutputListener(listener: OutputListener): List<String> =
+        synchronized(HISTORY_LOCK) {
+            listeners.add(listener)
+            getSharedPreferences(HISTORY_PREFS, MODE_PRIVATE)
+                .getString(HISTORY_KEY, "")
+                .orEmpty()
+                .takeIf { it.isNotEmpty() }
+                ?.split('\n')
+                ?.takeLast(HISTORY_LIMIT)
+                .orEmpty()
+        }
 
     fun removeOutputListener(listener: OutputListener) {
-        listeners.remove(listener)
+        synchronized(HISTORY_LOCK) {
+            listeners.remove(listener)
+        }
     }
 
     fun isRunning(): Boolean = process?.isAlive == true
@@ -169,9 +184,11 @@ class TerminalService : Service() {
                 .takeLast(HISTORY_LIMIT)
                 .joinToString("\n")
             prefs.edit().putString(HISTORY_KEY, next).apply()
-        }
-        listeners.forEach { listener ->
-            mainHandler.post { if (listeners.contains(listener)) listener.onLine(line) }
+            // Keep persistence and listener delivery ordered against atomic
+            // addOutputListener() registration to prevent duplicate/missed lines.
+            listeners.forEach { listener ->
+                mainHandler.post { if (listeners.contains(listener)) listener.onLine(line) }
+            }
         }
     }
 
