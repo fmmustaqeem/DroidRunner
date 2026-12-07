@@ -105,9 +105,6 @@ class MainActivity : ComponentActivity() {
                     )
                 } else if (showTerminal) {
                     TerminalScreen(
-                        runtime = runtime,
-                        nativeLibraryDir = applicationInfo.nativeLibraryDir,
-                        cacheDir = cacheDir,
                         onBack = { showTerminal = false },
                     )
                 } else {
