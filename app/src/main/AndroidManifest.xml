@@ -101,6 +101,15 @@
             android:process=":qnn" />
 
         <service
+            android:name=".terminal.TerminalService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Maintains a user-started interactive Ubuntu terminal session" />
+        </service>
+
+        <service
             android:name=".runner.RunnerService"
             android:exported="false"
             android:foregroundServiceType="specialUse">

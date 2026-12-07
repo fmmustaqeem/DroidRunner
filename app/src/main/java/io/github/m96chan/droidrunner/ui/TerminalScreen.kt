@@ -1,8 +1,14 @@
 package io.github.m96chan.droidrunner.ui
 
 import android.content.ClipData
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
 import android.content.ClipboardManager
+import android.os.Build
 import android.os.Handler
+import android.os.IBinder
 import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +29,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,13 +45,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.m96chan.droidrunner.runner.RunnerCommand
-import io.github.m96chan.droidrunner.runtime.RuntimeInstaller
-import java.io.BufferedReader
-import java.io.BufferedWriter
-import java.io.InputStreamReader
-import java.io.OutputStreamWriter
-import java.util.concurrent.atomic.AtomicBoolean
+import io.github.m96chan.droidrunner.terminal.TerminalService
 
 private val TerminalBackground = Color(0xFF101418)
 private val TerminalText = Color.White
@@ -57,76 +56,8 @@ private const val TERMINAL_HISTORY_KEY = "output_lines"
 private const val TERMINAL_LIGHT_THEME_KEY = "light_theme"
 private const val TERMINAL_HISTORY_LIMIT = 1200
 
-/**
- * App-private shell in the installed Ubuntu rootfs. This is deliberately a
- * separate Process from RunnerService: stopping or closing the terminal never
- * signals the GitHub Actions listener.
- *
- * Android Process streams are not a PTY. This is a persistent, line-oriented
- * Bash console; full-screen curses programs, job control, raw Ctrl-C and
- * terminal resize semantics require a native PTY implementation.
- */
-private class TerminalSession(
-    private val runtime: RuntimeInstaller,
-    private val nativeLibraryDir: String,
-    private val cacheDir: java.io.File,
-    private val onLine: (String) -> Unit,
-) {
-    private val closed = AtomicBoolean(false)
-    private var process: Process? = null
-    private var writer: BufferedWriter? = null
-
-    fun start() {
-        check(runtime.installed) { "Linux runtime is not installed." }
-        val command = RunnerCommand.prootCommand(
-            nativeDir = nativeLibraryDir,
-            prootTmpDir = java.io.File(cacheDir, "proot-tmp").apply { mkdirs() }.absolutePath,
-            dir = runtime.runtimeDir,
-            command = listOf("/bin/bash", "--noprofile", "--norc"),
-        )
-        // This process has no PTY. "dumb" avoids tools assuming xterm features
-        // and prevents the common "TERM environment variable not set" warning.
-        command.environment()["TERM"] = "dumb"
-        command.redirectErrorStream(true)
-        val running = command.start()
-        process = running
-        writer = BufferedWriter(OutputStreamWriter(running.outputStream))
-        Thread({
-            try {
-                BufferedReader(InputStreamReader(running.inputStream)).useLines { lines ->
-                    lines.forEach { if (!closed.get()) onLine(it) }
-                }
-            } catch (failure: Throwable) {
-                if (!closed.get()) onLine("[terminal read error] ${failure.message}")
-            } finally {
-                if (!closed.get()) onLine("[shell exited]")
-            }
-        }, "DroidRunner-Terminal-Output").apply { isDaemon = true; start() }
-        onLine("Ubuntu shell ready. Type commands below.")
-    }
-
-    fun send(command: String) {
-        check(!closed.get()) { "Terminal is stopped." }
-        val output = writer ?: error("Terminal has not started.")
-        output.write(command)
-        output.newLine()
-        output.flush()
-    }
-
-    fun stop() {
-        if (!closed.compareAndSet(false, true)) return
-        runCatching { writer?.close() }
-        process?.destroy()
-        process = null
-        writer = null
-    }
-}
-
 @Composable
 fun TerminalScreen(
-    runtime: RuntimeInstaller,
-    nativeLibraryDir: String,
-    cacheDir: java.io.File,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -143,17 +74,12 @@ fun TerminalScreen(
     // "Clear screen" only clears this display buffer. The persisted transcript
     // remains intact and is restored the next time the Terminal is opened.
     val lines = remember(historyPrefs) { mutableStateListOf<String>().apply { addAll(savedHistory) } }
-    val history = remember(historyPrefs) { mutableStateListOf<String>().apply { addAll(savedHistory) } }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val appendLine: (String) -> Unit = { line ->
         mainHandler.post {
             lines.add(line)
-            history.add(line)
             if (lines.size > TERMINAL_HISTORY_LIMIT) {
                 repeat(lines.size - TERMINAL_HISTORY_LIMIT) { lines.removeAt(0) }
-            }
-            if (history.size > TERMINAL_HISTORY_LIMIT) {
-                repeat(history.size - TERMINAL_HISTORY_LIMIT) { history.removeAt(0) }
             }
         }
     }
@@ -164,30 +90,69 @@ fun TerminalScreen(
     val scroll = rememberScrollState()
     val keyboard = LocalSoftwareKeyboardController.current
     val clipboard = remember(context) { context.getSystemService(ClipboardManager::class.java) }
+    var terminalService by remember { mutableStateOf<TerminalService?>(null) }
+    val outputListener = remember {
+        TerminalService.OutputListener { line ->
+            when {
+                line.startsWith("Ubuntu shell ready") -> status = "Connected · Ubuntu / PRoot · background service"
+                line == "[shell exited]" -> status = "Shell exited"
+                line == "[terminal stopped]" -> status = "Stopped"
+            }
+            appendLine(line)
+        }
+    }
+    val serviceConnection = remember(context, outputListener) {
+        object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+                val connected = (binder as? TerminalService.LocalBinder)?.getService() ?: return
+                terminalService = connected
+                connected.addOutputListener(outputListener)
+                status = if (connected.isRunning()) {
+                    "Connected · Ubuntu / PRoot · background service"
+                } else {
+                    "Stopped"
+                }
+            }
+
+            override fun onServiceDisconnected(name: ComponentName?) {
+                terminalService = null
+                status = "Terminal service reconnecting…"
+            }
+        }
+    }
     val background = if (lightTheme) Color(0xFFF4F6F8) else TerminalBackground
     val outputBackground = if (lightTheme) Color.White else Color(0xFF080B0E)
     val outputText = if (lightTheme) Color(0xFF18212B) else TerminalText
     val commandText = if (lightTheme) Color(0xFF087A24) else TerminalInput
-    val session = remember(runtime, sessionGeneration) {
-        TerminalSession(runtime, nativeLibraryDir, cacheDir, appendLine)
+    LaunchedEffect(sessionGeneration, terminalService) {
+        if (sessionGeneration > 0) {
+            runCatching { terminalService?.startShell() ?: error("Terminal service is not connected.") }
+                .onSuccess { status = "Connected · Ubuntu / PRoot · background service" }
+                .onFailure {
+                    status = "Unable to start: ${it.message}"
+                    appendLine(status)
+                }
+        }
     }
 
-    DisposableEffect(session) {
-        try {
-            session.start()
-            status = "Connected · Ubuntu / PRoot · line mode"
-        } catch (failure: Throwable) {
-            status = "Unable to start: ${failure.message}"
+    androidx.compose.runtime.DisposableEffect(context, serviceConnection, outputListener) {
+        val intent = Intent(context, TerminalService::class.java)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent)
+            else context.startService(intent)
+        }.onFailure {
+            status = "Unable to start terminal service: ${it.message}"
             appendLine(status)
         }
-        onDispose { session.stop() }
+        val bound = runCatching {
+            context.bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
+        }.getOrDefault(false)
+        onDispose {
+            terminalService?.removeOutputListener(outputListener)
+            if (bound) runCatching { context.unbindService(serviceConnection) }
+        }
     }
 
-    LaunchedEffect(history.toList()) {
-        historyPrefs.edit()
-            .putString(TERMINAL_HISTORY_KEY, history.takeLast(TERMINAL_HISTORY_LIMIT).joinToString("\n"))
-            .apply()
-    }
     LaunchedEffect(lightTheme) {
         historyPrefs.edit().putBoolean(TERMINAL_LIGHT_THEME_KEY, lightTheme).apply()
     }
@@ -263,8 +228,7 @@ fun TerminalScreen(
                 keyboardActions = KeyboardActions(onSend = {
                     val command = input.text
                     if (command.isNotBlank()) {
-                        appendLine("$ $command")
-                        runCatching { session.send(command) }
+                        runCatching { terminalService?.send(command) ?: error("Terminal service is not connected.") }
                             .onFailure { appendLine("[send error] ${it.message}") }
                         input = TextFieldValue("")
                     }
@@ -274,8 +238,7 @@ fun TerminalScreen(
             Button(onClick = {
                 val command = input.text
                 if (command.isNotBlank()) {
-                    appendLine("$ $command")
-                    runCatching { session.send(command) }
+                    runCatching { terminalService?.send(command) ?: error("Terminal service is not connected.") }
                         .onFailure { appendLine("[send error] ${it.message}") }
                     input = TextFieldValue("")
                 }
@@ -289,9 +252,9 @@ fun TerminalScreen(
                 }) { Text("Start Shell") }
             } else {
                 OutlinedButton(onClick = {
-                    session.stop()
+                    runCatching { terminalService?.stopShell() ?: error("Terminal service is not connected.") }
+                        .onFailure { appendLine("[stop error] ${it.message}") }
                     status = "Stopped"
-                    appendLine("[terminal stopped]")
                 }) { Text("Stop shell") }
             }
         }
