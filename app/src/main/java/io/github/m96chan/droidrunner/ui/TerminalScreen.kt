@@ -102,8 +102,11 @@ fun TerminalScreen(
     var terminalService by remember { mutableStateOf<TerminalService?>(null) }
     val outputListener = remember {
         TerminalService.OutputListener { line ->
-            if (line == "[shell exited]") status = "Shell exited"
-            if (line == "[terminal stopped]") status = "Stopped"
+            when {
+                line.startsWith("Ubuntu shell ready") -> status = "Connected · Ubuntu / PRoot · background service"
+                line == "[shell exited]" -> status = "Shell exited"
+                line == "[terminal stopped]" -> status = "Stopped"
+            }
             appendLine(line)
         }
     }
