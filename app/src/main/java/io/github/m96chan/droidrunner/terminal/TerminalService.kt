@@ -21,6 +21,7 @@ import java.io.File
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Owns the interactive Ubuntu shell independently of the Activity/Compose
@@ -43,7 +44,7 @@ class TerminalService : Service() {
     private val sessionLock = Any()
     @Volatile private var process: Process? = null
     @Volatile private var writer: BufferedWriter? = null
-    @Volatile private var closing = false
+    @Volatile private var sessionClosed: AtomicBoolean? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -87,7 +88,8 @@ class TerminalService : Service() {
             if (process?.isAlive == true) return
             val runtime = RuntimeInstaller(this)
             check(runtime.installed) { "Linux runtime is not installed." }
-            closing = false
+            val closed = AtomicBoolean(false)
+            sessionClosed = closed
             val command = RunnerCommand.prootCommand(
                 nativeDir = applicationInfo.nativeLibraryDir,
                 prootTmpDir = File(cacheDir, "proot-tmp").apply { mkdirs() }.absolutePath,
@@ -102,10 +104,10 @@ class TerminalService : Service() {
             Thread({
                 try {
                     BufferedReader(InputStreamReader(running.inputStream)).useLines { lines ->
-                        lines.forEach { if (!closing) publishLine(it) }
+                        lines.forEach { if (!closed.get()) publishLine(it) }
                     }
                 } catch (failure: Throwable) {
-                    if (!closing) publishLine("[terminal read error] ${failure.message}")
+                    if (!closed.get()) publishLine("[terminal read error] ${failure.message}")
                 } finally {
                     synchronized(sessionLock) {
                         if (process === running) {
@@ -113,7 +115,7 @@ class TerminalService : Service() {
                             writer = null
                         }
                     }
-                    if (!closing) publishLine("[shell exited]")
+                    if (!closed.get()) publishLine("[shell exited]")
                 }
             }, "DroidRunner-Terminal-Output").apply {
                 isDaemon = true
@@ -125,7 +127,7 @@ class TerminalService : Service() {
 
     fun send(command: String) {
         synchronized(sessionLock) {
-            check(process?.isAlive == true && !closing) { "Terminal is stopped." }
+            check(process?.isAlive == true && sessionClosed?.get() == false) { "Terminal is stopped." }
             val output = writer ?: error("Terminal has not started.")
             output.write(command)
             output.newLine()
@@ -136,7 +138,8 @@ class TerminalService : Service() {
     fun stopShell() {
         val running: Process?
         synchronized(sessionLock) {
-            closing = true
+            sessionClosed?.set(true)
+            sessionClosed = null
             running = process
             process = null
             runCatching { writer?.close() }
