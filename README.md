@@ -1453,3 +1453,43 @@ This checkpoint records the current PR #12 integration and the manually triggere
 
 **Current overall status (2026-12-07):** PR #12 source CI passed; Signed Release workflow #4 succeeded and produced a 201 MB artifact. PR #12 remains Draft and unmerged. Existing-install upgrade compatibility and on-device behavior remain unverified. No installation, runtime reinstall, data wipe, Runner re-registration, or credential change is recorded in this checkpoint.
 
+## Signing identity recovery checkpoint — 2026-12-07 (follow-up)
+
+This follow-up corrects and sharpens the signing conclusion using the older verified Run #19 record.
+
+### Verified installed-app certificate reference
+
+- README section **FM verified APK reference (2 December 2026)** records that Run #19's APK certificate was compared with the certificate fingerprint supplied from the installed FM test-device app, and both SHA-1 and SHA-256 matched exactly.
+- Run #19: https://github.com/fmmustaqeem/DroidRunner/actions/runs/45834625058
+- Artifact ID: `15125760793`; artifact name `fmdroid`; APK `app-debug.apk`.
+- Verified installed-app SHA-256: `885A4C4022E55169300DD0F17CEAF0298A5A9B4ECC910C18CE05FA8F828A3609`.
+- Certificate subject: `C=US, O=Android, CN=Android Debug`.
+- This is the strongest recorded signing-identity evidence for the installed app. It supersedes the vague earlier shorthand `885a4c...a3609`.
+
+### Candidate Release #4 comparison
+
+- Signed Release workflow #4 produced artifact `droidrunner-release-v0.1.1`, artifact ID `16049542916`.
+- Candidate certificate SHA-256 reported by the workflow: `27FBE95D4F942C270DAC0A4116851FDAC0E001325751BD1BB51A972B78332229`.
+- **The candidate certificate does not match the verified installed-app certificate. Do not install this artifact as an update.**
+- The workflow's earlier success only proved that the APK matched the configured `CERTIFICATE_SHA_256` secret. It did not prove that the secret represented the installed app's signing key.
+
+### Recovery investigation
+
+- Run #19's build log shows the hosted GitHub Actions job ran `./gradlew testDebugUnitTest assembleDebug` on a GitHub-hosted runner.
+- The Git tree at the Run #19 source commit contains no checked-in keystore, `.jks`, `.p12`, or `debug.keystore` file.
+- The Run #19 artifact is an APK, not a private signing-key backup. The APK certificate contains public certificate information; it cannot be used to reconstruct the private signing key.
+- No verified backup of the Run #19 private debug keystore has been located in the repository or the recorded workflow artifact metadata. This does **not** prove that the user has no separate local backup.
+
+### New release safety guard
+
+- Commit `e7d976f3b74741d8f09a300e54e50bb10ca7f460` adds a pre-build guard to `.github/workflows/app-release-artifact.yml`.
+- The workflow now refuses to proceed unless `CERTIFICATE_SHA_256` equals the verified installed-app SHA-256 above.
+- This guard prevents another differently signed Release artifact from being presented as an in-place update. It will intentionally block the current mismatched configured key until the original signing key is recovered and the secret is updated.
+- This guard change is on the PR #12 branch only. It has not been merged or run in a new workflow dispatch yet.
+
+### Next required action
+
+Locate the original private `debug.keystore` that produced the Run #19 / installed-app certificate, if a backup exists (for example, from the computer or build environment used when that APK was originally built). Do not upload it to chat or commit it to the repository. Once found, verify its certificate locally and update the GitHub Actions signing secrets securely. If no private-key backup exists, stop and plan a separate data-preservation strategy before considering any reinstall; an APK certificate alone cannot sign future updates.
+
+**Current signing status:** Existing-app certificate reference established; current Release #4 key rejected for update; original private key not yet recovered; workflow now blocks mismatched signing secrets. No APK installed, no app data/runtime altered, and no Runner registration or credentials changed.
+
