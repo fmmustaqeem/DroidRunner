@@ -103,6 +103,8 @@ jobs:
         run: ./gradlew testDebugUnitTest assembleRelease
 
       - name: Verify APK signature and report certificate
+        env:
+          EXPECTED_CERT_SHA256: ${{ secrets.CERTIFICATE_SHA_256 }}
         shell: bash
         run: |
           set -euo pipefail
