@@ -3,6 +3,8 @@ package io.github.m96chan.droidrunner
 import android.Manifest
 import android.app.PictureInPictureParams
 import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
@@ -27,6 +29,7 @@ import io.github.m96chan.droidrunner.runner.RunnerStatus
 import io.github.m96chan.droidrunner.runtime.RuntimeInstaller
 import io.github.m96chan.droidrunner.security.SecretStore
 import io.github.m96chan.droidrunner.ui.DashboardScreen
+import io.github.m96chan.droidrunner.ui.FloatingOverlayService
 import io.github.m96chan.droidrunner.ui.PipScreen
 import io.github.m96chan.droidrunner.ui.SetupScreen
 import io.github.m96chan.droidrunner.ui.TerminalScreen
@@ -59,6 +62,7 @@ class MainActivity : ComponentActivity() {
                 // First run drops the user straight into setup.
                 var showSetup by remember { mutableStateOf(!configuredAtLaunch) }
                 var showTerminal by remember { mutableStateOf(false) }
+                var floatingEnabled by remember { mutableStateOf(FloatingOverlayService.isShowing) }
                 val notificationPermission =
                     rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
                 val runner by RunnerStatus.snapshot.collectAsState()
@@ -82,8 +86,8 @@ class MainActivity : ComponentActivity() {
 
                 // Keep the system's idea of whether to shrink this activity in
                 // step with what is actually on screen.
-                LaunchedEffect(showSetup, showTerminal, runner.state) {
-                    offerPip(shouldOfferPip(pipSupported, showSetup || showTerminal, runner.state))
+                LaunchedEffect(showSetup, showTerminal, runner.state, floatingEnabled) {
+                    offerPip(!floatingEnabled && shouldOfferPip(pipSupported, showSetup || showTerminal, runner.state))
                 }
 
                 BackHandler(enabled = showSetup || showTerminal) {
@@ -117,6 +121,10 @@ class MainActivity : ComponentActivity() {
                         monitor = monitor,
                         onOpenSetup = { showSetup = true },
                         onOpenTerminal = { showTerminal = true },
+                        floatingEnabled = floatingEnabled,
+                        onToggleFloating = {
+                            setFloatingWindow(!floatingEnabled)?.let { floatingEnabled = it }
+                        },
                         onStartRunner = { startRunner() },
                         onStopRunner = {
                             startService(Intent(this, RunnerService::class.java).setAction(RunnerService.ACTION_STOP))
@@ -125,6 +133,28 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * Floating overlay is opt-in. Native PiP remains a separate system feature;
+     * enabling this overlay disables automatic PiP to avoid two stacked windows.
+     */
+    private fun setFloatingWindow(enabled: Boolean): Boolean? {
+        if (!Settings.canDrawOverlays(this)) {
+            val settingsIntent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName"),
+            )
+            startActivity(settingsIntent)
+            return null
+        }
+        val intent = Intent(this, FloatingOverlayService::class.java)
+        if (enabled) {
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+        } else {
+            stopService(intent)
+        }
+        return enabled
     }
 
     /**
