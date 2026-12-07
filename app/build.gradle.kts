@@ -138,6 +138,9 @@ val generatedAssets = layout.buildDirectory.dir("generated/deviceCliAsset")
 
 val copyDeviceCli = tasks.register<Copy>("copyDeviceCli") {
     from(rootProject.file("runtime/droidrunner-device"))
+    // Bundle the repository's exact README into assets/README.md so the
+    // documentation always comes from the same source commit as the APK.
+    from(rootProject.file("README.md"))
     into(generatedAssets)
 }
 
