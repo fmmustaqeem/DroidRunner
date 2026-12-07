@@ -1381,3 +1381,75 @@ A separate integration branch, `fix/restore-terminal-safe-2026-12-06`, was creat
 - Per the user's instruction, it does not require the new signing certificate to match the previously installed app. A different signing key means Android will not accept it as an in-place update; install is a separate decision.
 - The workflow must first be present on the default branch before GitHub exposes its manual dispatch control. PR #8 is still Draft and has not been merged, so no signed Release APK has been built yet.
 - The workflow uses the same authenticated runtime-bundle verification steps as the existing Android CI before building, so the APK retains the bundled ARM64 Ubuntu runtime.
+
+## FM Terminal persistence, floating window and Release checkpoint — 2026-12-07
+
+This checkpoint records the current PR #12 integration and the manually triggered Release workflow. It does not claim that the APK has been installed or that in-place upgrade compatibility has been proven.
+
+### User's required outcome
+
+- The goal is to **update the existing DroidRunner installation in place**, not create or install a separate app.
+- Preserve the existing app identity, Ubuntu/PRoot runtime and data, GitHub Runner registration, and credentials.
+- Do not uninstall the app, clear app data, reinstall the runtime, or re-register the Runner as a troubleshooting shortcut.
+- The Terminal must remain accessible and the floating window must be manually enabled, freely draggable, and must not auto-snap to screen edges.
+
+### PR #12 integrated source
+
+- PR: https://github.com/fmmustaqeem/DroidRunner/pull/12
+- Branch: `fix/integrated-terminal-floating-2026-12-07`
+- Latest recorded branch head: `a38268156daf562623b7fda6d812fb922068693f`
+- PR status at this checkpoint: **Open / Draft / not merged**.
+- Terminal persistence work uses a foreground `TerminalService` to own the shell session and transcript. The Compose screen binds/unbinds without stopping the shell merely because the UI is disposed.
+- Terminal history is retained by the service; the terminal UI uses the fixed 10sp text size and has no resize controls.
+- Floating overlay is started manually, stores its position, follows finger movement without edge snapping, and does not auto-start on app leave.
+- RunnerService remains separate from TerminalService.
+- The shell implementation is still a line-oriented Bash interface, not a full PTY. Full-screen curses/TUI, raw Ctrl-C, terminal resize and full job-control behavior are not claimed.
+- If Android recreates the foreground service, a fresh shell can start; child processes/jobs from the previous shell are not restored.
+
+### Source CI evidence
+
+- Android CI run #93: https://github.com/fmmustaqeem/DroidRunner/actions/runs/47774627406
+- Result: **SUCCESS** for the tested app-code commit `c3b8df9706e27b2884ecc4f37e2c95d26a02775`.
+- The tested tasks included `testDebugUnitTest assembleDebug`, bundled-runtime checks, and PRoot native build.
+- The later `a382681` change updated the Release workflow; run #93 is not evidence that the Release workflow itself was tested.
+
+### Signed Release workflow result
+
+- Workflow run: **Signed release APK artifact #4**.
+- Run was manually triggered from branch `fix/integrated-terminal-floating-2026-12-07`, source ref `fix/integrated-terminal-floating-2026-12-07`.
+- Tested workflow commit: `a382681`.
+- Result shown by GitHub: **SUCCESS**, duration 3m 58s.
+- Gradle tasks shown: `testDebugUnitTest assembleRelease`.
+- Artifact: `droidrunner-release-v0.1.1`.
+- Artifact size: **201 MB**.
+- GitHub-reported artifact SHA-256: `4de06f1c2e36e4d1b7d9d4443bba78178c9fdd1f05703e4557c710899f7e945a`.
+- The Release workflow verifies the APK signature, rejects an Android Debug certificate, and compares the APK signing certificate SHA-256 with the configured `CERTIFICATE_SHA_256` secret before uploading the artifact.
+- The previously reported certificate digest for this artifact was `27fbe95d4f942c270dac0a4116851fdac0e001325751bd1bb51a972b78332229`. The secret value itself is not exposed in this README.
+
+### Signing identity and upgrade compatibility — OPEN
+
+- An older record in this README mentions fingerprint `885a4c...a3609` as a signing reference. That historical value must not be assumed to be the currently installed app's release certificate until it is checked against the installed APK or a known-good prior Release artifact.
+- The new Release workflow's successful comparison proves that this artifact matches the currently configured `CERTIFICATE_SHA_256` secret. **It does not by itself prove that the certificate matches the app currently installed on the user's phone.**
+- Android in-place update compatibility requires the same application ID/package and a compatible signing certificate, as well as an acceptable version code. These must be verified against the installed app before installation.
+- Therefore, the 201 MB Release artifact is a successful build artifact, **not yet an approved in-place update**. Do not install it until the installed app's actual signing identity and version code have been verified and match the candidate.
+- Do not generate or accept a new app identity merely to bypass an update-signature mismatch.
+
+### Preservation and device-test status
+
+- Runtime, app-private Ubuntu data, Runner registration and credentials: **not intentionally modified by this source/CI/Release workflow work**.
+- Release APK installation on the ZTE Z2352N: **not performed / not confirmed**.
+- In-place upgrade compatibility: **not yet verified**.
+- On-device Terminal persistence after app navigation/recent-app swipe: **pending device verification**.
+- Manual floating-window enable, free drag in all directions, no snap, hide/show and restored position: **pending device verification**.
+- Runner remains independent from Terminal shell lifecycle: **source design separated; on-device regression test pending**.
+
+### Next safe steps
+
+1. Inspect the currently installed app's package/application ID, version code, and actual signing certificate without uninstalling or clearing data.
+2. Compare those values with the Release APK and the known-good previous APK/artifact.
+3. If the signing certificate differs, stop. Recover the original release keystore from a verified backup or known-good source; do not replace the installed app with a differently signed build.
+4. Only after package, signing certificate and version checks pass, obtain the user's explicit approval for an in-place update.
+5. After installation, verify Terminal persistence and manual floating-window drag behavior on the ZTE Z2352N, then separately confirm Runner operation.
+
+**Current overall status (2026-12-07):** PR #12 source CI passed; Signed Release workflow #4 succeeded and produced a 201 MB artifact. PR #12 remains Draft and unmerged. Existing-install upgrade compatibility and on-device behavior remain unverified. No installation, runtime reinstall, data wipe, Runner re-registration, or credential change is recorded in this checkpoint.
+
