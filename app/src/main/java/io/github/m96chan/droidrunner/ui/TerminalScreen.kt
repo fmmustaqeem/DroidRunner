@@ -74,17 +74,12 @@ fun TerminalScreen(
     // "Clear screen" only clears this display buffer. The persisted transcript
     // remains intact and is restored the next time the Terminal is opened.
     val lines = remember(historyPrefs) { mutableStateListOf<String>().apply { addAll(savedHistory) } }
-    val history = remember(historyPrefs) { mutableStateListOf<String>().apply { addAll(savedHistory) } }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val appendLine: (String) -> Unit = { line ->
         mainHandler.post {
             lines.add(line)
-            history.add(line)
             if (lines.size > TERMINAL_HISTORY_LIMIT) {
                 repeat(lines.size - TERMINAL_HISTORY_LIMIT) { lines.removeAt(0) }
-            }
-            if (history.size > TERMINAL_HISTORY_LIMIT) {
-                repeat(history.size - TERMINAL_HISTORY_LIMIT) { history.removeAt(0) }
             }
         }
     }
@@ -158,11 +153,6 @@ fun TerminalScreen(
         }
     }
 
-    LaunchedEffect(history.toList()) {
-        historyPrefs.edit()
-            .putString(TERMINAL_HISTORY_KEY, history.takeLast(TERMINAL_HISTORY_LIMIT).joinToString("\n"))
-            .apply()
-    }
     LaunchedEffect(lightTheme) {
         historyPrefs.edit().putBoolean(TERMINAL_LIGHT_THEME_KEY, lightTheme).apply()
     }
@@ -238,7 +228,6 @@ fun TerminalScreen(
                 keyboardActions = KeyboardActions(onSend = {
                     val command = input.text
                     if (command.isNotBlank()) {
-                        appendLine("$ $command")
                         runCatching { terminalService?.send(command) ?: error("Terminal service is not connected.") }
                             .onFailure { appendLine("[send error] ${it.message}") }
                         input = TextFieldValue("")
@@ -249,7 +238,6 @@ fun TerminalScreen(
             Button(onClick = {
                 val command = input.text
                 if (command.isNotBlank()) {
-                    appendLine("$ $command")
                     runCatching { terminalService?.send(command) ?: error("Terminal service is not connected.") }
                         .onFailure { appendLine("[send error] ${it.message}") }
                     input = TextFieldValue("")
