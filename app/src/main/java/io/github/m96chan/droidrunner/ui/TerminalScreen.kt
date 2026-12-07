@@ -106,7 +106,9 @@ fun TerminalScreen(
             override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
                 val connected = (binder as? TerminalService.LocalBinder)?.getService() ?: return
                 terminalService = connected
-                connected.addOutputListener(outputListener)
+                val latestHistory = connected.addOutputListener(outputListener)
+                lines.clear()
+                lines.addAll(latestHistory)
                 status = if (connected.isRunning()) {
                     "Connected · Ubuntu / PRoot · background service"
                 } else {
