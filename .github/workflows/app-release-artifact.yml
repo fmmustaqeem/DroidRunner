@@ -9,9 +9,9 @@ on:
         default: "main"
         type: string
       version:
-        description: "Release version, without v (for example 0.1.1)"
+        description: "Release version, without v (for example 0.1.2)"
         required: true
-        default: "0.1.1"
+        default: "0.1.2"
         type: string
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Version must be major.minor.patch, for example 0.1.1."
+            echo "::error::Version must be major.minor.patch, for example 0.1.2."
             exit 1
           fi
 
@@ -49,10 +49,9 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          CERTIFICATE_SHA_256: ${{ secrets.CERTIFICATE_SHA_256 }}
         run: |
           set -euo pipefail
-          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD CERTIFICATE_SHA_256; do
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
             if [ -z "${!name}" ]; then
               echo "::error::Required release signing secret $name is missing."
               exit 1
@@ -105,7 +104,7 @@ jobs:
       - name: Verify APK signature and report certificate
         shell: bash
         env:
-          EXPECTED_CERT_SHA256: ${{ secrets.CERTIFICATE_SHA_256 }}
+          EXPECTED_CERT_SHA256: "27fbe95d4f942c270dac0a4116851fdac0e001325751bd1bb51a972b78332229"
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
@@ -119,14 +118,16 @@ jobs:
           expected="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ' :\t\r\n' | tr '[:upper:]' '[:lower:]')"
           actual="$(awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' release-certificate.txt | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           if [[ ! "$expected" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "::error::CERTIFICATE_SHA_256 must contain the expected 64-character SHA-256 fingerprint."
+            echo "::error::Pinned release certificate fingerprint is malformed."
             exit 1
           fi
+          echo "Pinned release certificate SHA-256: $expected"
+          echo "APK certificate SHA-256: $actual"
           if [[ ! "$actual" =~ ^[0-9a-f]{64}$ || "$actual" != "$expected" ]]; then
-            echo "::error::APK certificate fingerprint does not match CERTIFICATE_SHA_256; refusing artifact."
+            echo "::error::APK certificate does not match the repository-pinned release certificate; refusing artifact."
             exit 1
           fi
-          echo "APK signing certificate matches the pinned SHA-256 fingerprint."
+          echo "APK signing certificate matches the repository-pinned SHA-256 fingerprint."
           unzip -Z1 "$APK" | grep -Fxq 'assets/README.md'
           unzip -p "$APK" assets/README.md | cmp - README.md
           echo "APK README asset matches the checked-out source README."
