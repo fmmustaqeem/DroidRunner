@@ -1381,3 +1381,35 @@ A separate integration branch, `fix/restore-terminal-safe-2026-12-06`, was creat
 - Per the user's instruction, it does not require the new signing certificate to match the previously installed app. A different signing key means Android will not accept it as an in-place update; install is a separate decision.
 - The workflow must first be present on the default branch before GitHub exposes its manual dispatch control. PR #8 is still Draft and has not been merged, so no signed Release APK has been built yet.
 - The workflow uses the same authenticated runtime-bundle verification steps as the existing Android CI before building, so the APK retains the bundled ARM64 Ubuntu runtime.
+
+## FM Runner Manager replacement project — 9 December 2026
+
+FM is developing a separate Android application, **FM Runner Manager** ([fmmustaqeem/Runner_Manager](https://github.com/fmmustaqeem/Runner_Manager)), with the long-term goal of becoming an independent replacement for DroidRunner. DroidRunner remains a separate project and is used as a technical reference and field-test environment; this does not imply that the two apps are currently interchangeable.
+
+### What the FM field experiment established
+
+- On the FM ZTE Z2352N (Android 13 / API 33, Unisoc T820, ARM64), DroidRunner was observed with an Ubuntu 24.04 ARM64 PRoot runtime and the official GitHub Actions runner.
+- A supplied device log previously reached `Connected to GitHub` and `Listening for Jobs`.
+- The available evidence does **not** yet demonstrate a completed GitHub Actions job on that device.
+- Historical package-manager and filesystem limitations recorded above remain relevant compatibility evidence; do not treat them as resolved without a fresh, targeted test.
+
+### FM replacement roadmap (implemented in the separate FM repository)
+
+1. Preserve DroidRunner as a reference installation while FM Runner Manager is incomplete.
+2. Reproduce the required ARM64 runtime bootstrap with version-pinned, integrity-verified components.
+3. Implement an FM-owned runtime supervisor and a single-listener state machine with duplicate-session prevention.
+4. Implement secure GitHub registration, isolated credentials/configuration, and explicit re-registration.
+5. Implement job lifecycle handling: listener, execution, logs, cancellation, and result reporting.
+6. Connect Android foreground-service lifecycle, restart/recovery, boot behavior, and resource-policy enforcement.
+7. Verify harmless end-to-end Actions jobs on the ZTE device.
+8. Prove in-place APK and runtime upgrades preserve app data, registration, credentials, and workspaces.
+9. Demonstrate that FM Runner Manager can perform the full workflow with DroidRunner absent from the execution path.
+
+### Compatibility and reuse rules
+
+- Inspect the relevant source and licence before copying or adapting any DroidRunner component. Preserve required notices and source offers.
+- Do not assume every GitHub Action, Docker action, service container, or Linux binary works under Android/PRoot.
+- Do not uninstall DroidRunner, clear its data, or replace its installed APK merely because FM Runner Manager is being developed.
+- Mark every FM milestone as planned, partial, or verified against a real-device acceptance test. A runner reaching `Listening for Jobs` is not proof of a completed job.
+
+The FM replacement plan is maintained in [FM Runner Manager README](https://github.com/fmmustaqeem/Runner_Manager#fm-runner-direction--updated-2026-12-09).
