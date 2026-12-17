@@ -27,6 +27,7 @@ import io.github.m96chan.droidrunner.runner.RunnerStatus
 import io.github.m96chan.droidrunner.runtime.RuntimeInstaller
 import io.github.m96chan.droidrunner.security.SecretStore
 import io.github.m96chan.droidrunner.ui.DashboardScreen
+import io.github.m96chan.droidrunner.ui.FmHomeActionsScreen
 import io.github.m96chan.droidrunner.ui.PipScreen
 import io.github.m96chan.droidrunner.ui.SetupScreen
 import io.github.m96chan.droidrunner.ui.TerminalScreen
@@ -59,6 +60,7 @@ class MainActivity : ComponentActivity() {
                 // First run drops the user straight into setup.
                 var showSetup by remember { mutableStateOf(!configuredAtLaunch) }
                 var showTerminal by remember { mutableStateOf(false) }
+                var showFmActions by remember { mutableStateOf(false) }
                 val notificationPermission =
                     rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
                 val runner by RunnerStatus.snapshot.collectAsState()
@@ -82,12 +84,16 @@ class MainActivity : ComponentActivity() {
 
                 // Keep the system's idea of whether to shrink this activity in
                 // step with what is actually on screen.
-                LaunchedEffect(showSetup, showTerminal, runner.state) {
-                    offerPip(shouldOfferPip(pipSupported, showSetup || showTerminal, runner.state))
+                LaunchedEffect(showSetup, showTerminal, showFmActions, runner.state) {
+                    offerPip(shouldOfferPip(pipSupported, showSetup || showTerminal || showFmActions, runner.state))
                 }
 
-                BackHandler(enabled = showSetup || showTerminal) {
-                    if (showTerminal) showTerminal = false else showSetup = false
+                BackHandler(enabled = showSetup || showTerminal || showFmActions) {
+                    when {
+                        showTerminal -> showTerminal = false
+                        showFmActions -> showFmActions = false
+                        else -> showSetup = false
+                    }
                 }
 
                 if (inPip) {
@@ -110,6 +116,11 @@ class MainActivity : ComponentActivity() {
                         cacheDir = cacheDir,
                         onBack = { showTerminal = false },
                     )
+                } else if (showFmActions) {
+                    FmHomeActionsScreen(
+                        onBack = { showFmActions = false },
+                        onOpenSetup = { showFmActions = false; showSetup = true },
+                    )
                 } else {
                     DashboardScreen(
                         capabilities = capabilities,
@@ -117,6 +128,7 @@ class MainActivity : ComponentActivity() {
                         monitor = monitor,
                         onOpenSetup = { showSetup = true },
                         onOpenTerminal = { showTerminal = true },
+                        onOpenFmActions = { showFmActions = true },
                         onStartRunner = { startRunner() },
                         onStopRunner = {
                             startService(Intent(this, RunnerService::class.java).setAction(RunnerService.ACTION_STOP))
