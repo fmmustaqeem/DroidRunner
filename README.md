@@ -1456,3 +1456,14 @@ This audit is based on source inspection, not a new physical-device reproduction
 
 
 Detailed additive implementation and acceptance plan: [`docs/FM-TERMINAL-SESSION-PERSISTENCE.md`](docs/FM-TERMINAL-SESSION-PERSISTENCE.md). This is a design document only; terminal session persistence is not implemented or device-verified yet.
+
+
+### Terminal platform integration audit — 17 December 2026 (follow-up)
+
+- Inspected the current manifest and runner notification/service implementation. Existing permissions include FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE, POST_NOTIFICATIONS, and WAKE_LOCK. The existing RunnerService is a separate specialUse foreground service for GitHub Actions work; it must not be reused as the terminal owner.
+- The terminal migration must register its own non-exported service, use its own notification channel/ID and accurately declared foreground-service subtype if specialUse is selected. Existing runner declarations do not automatically cover a second service.
+- Handle Android 13 notification denial and foreground-service start failures explicitly. Do not show “Connected” until the service confirms a live Bash/PRoot process. No default wake lock or battery-optimization exemption is justified yet.
+- Preserve the existing line-oriented, non-PTY shell contract and SharedPreferences history/theme compatibility. PTY features are out of scope unless separately implemented and tested.
+- Detailed constraints added to docs/FM-TERMINAL-SESSION-PERSISTENCE.md.
+
+**Status:** platform audit and design refinement complete; implementation, CI, APK build, and ZTE device acceptance remain NOT DONE. No existing terminal control or runner behavior was changed.
