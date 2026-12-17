@@ -1413,3 +1413,62 @@ FM is developing a separate Android application, **FM Runner Manager** ([fmmusta
 - Mark every FM milestone as planned, partial, or verified against a real-device acceptance test. A runner reaching `Listening for Jobs` is not proof of a completed job.
 
 The FM replacement plan is maintained in [FM Runner Manager README](https://github.com/fmmustaqeem/Runner_Manager#fm-runner-direction--updated-2026-12-09).
+
+
+## FM progress log — 15–17 December 2026
+
+This section records FM-fork work and evidence; it does not change upstream DroidRunner status or claim an upstream release.
+
+### Completed and CI-verified
+
+- **PR #17 — PRoot process isolation:** draft PR [#17](https://github.com/fmmustaqeem/DroidRunner/pull/17), branch `fix/fm-home-proot-process-isolation`. The listener process scan is constrained to the GitHub Runner guest command so an independent FM Home Python PRoot sidecar is not selected for listener cleanup. Regression coverage includes two PRoot roots and verifies that only the runner PID is selected. CI run [#50068227955](https://github.com/fmmustaqeem/DroidRunner/actions/runs/50068227955) passed after correcting the test fixture.
+- **PR #18 — bundled Python:** draft PR [#18](https://github.com/fmmustaqeem/DroidRunner/pull/18), branch `feat/bundled-python-runtime`. The ARM64 runtime build installs Python 3 and verifies imports inside the built rootfs. Runtime bundle workflow [#50075373683](https://github.com/fmmustaqeem/DroidRunner/actions/runs/50075373683) passed; the Android workflow [#50075373857](https://github.com/fmmustaqeem/DroidRunner/actions/runs/50075373857) passed unit tests, debug APK assembly, runtime verification, and tools checks. The uploaded debug APK is a CI artifact, not a published release or installed update.
+- **PR #20 — private FM Home source provisioning design:** draft documentation-only PR [#20](https://github.com/fmmustaqeem/DroidRunner/pull/20). It specifies least-privilege repository access, signed immutable source archives, signature/hash/size validation, safe extraction, atomic activation and rollback. It does not add credentials, start a service, or activate a sidecar.
+
+### Terminal persistence — investigation, not yet fixed
+
+Source review of `TerminalScreen.kt` and `MainActivity.kt` found that the shell process is owned by a Compose `DisposableEffect`; disposal calls `session.stop()`. Navigating away from Terminal changes the screen state and removes that composable. Therefore the current implementation does not provide a service-owned shell session that survives screen disposal. App-process death is also not covered by a persistence mechanism for the interactive shell. This is a confirmed source-level lifecycle gap, not a device-reproduced fix.
+
+**Required next work:** introduce an additive, service-owned terminal-session lifecycle and reconnectable UI, preserve the existing terminal controls/history, and add lifecycle regression tests before changing behavior. Do not remove existing buttons, commands, or options. The foreground runner service must remain isolated from terminal stop/restart operations.
+
+### Security and release boundaries
+
+- FM Home's private source is not bundled into the public DroidRunner runtime; authenticated provisioning remains a design, not a working integration.
+- The visible GitHub Connector permission to `fm-home` is not proof of the Android app's GitHub App permission. Android app access remains **NOT VERIFIED**.
+- PRs #17, #18 and #20 are drafts and unmerged. No APK from these changes is recorded as installed on the ZTE device.
+- No token, private key, or secret is documented here.
+
+
+### Terminal lifecycle source audit — 17 December 2026 (follow-up)
+
+The source-level cause was confirmed in the current `main` implementation:
+
+- `MainActivity` renders `TerminalScreen` only while `showTerminal == true`; Dashboard navigation sets it to false, removing the terminal composable from the composition.
+- `TerminalScreen` owns `TerminalSession` through `remember(runtime, sessionGeneration)` and starts/stops it in `DisposableEffect(session)`.
+- The `DisposableEffect` cleanup calls `session.stop()`, which closes the shell writer and destroys the PRoot process. Therefore navigating away intentionally terminates the interactive shell; persisted transcript history is not the same as a persistent live session.
+- `RunnerService` already owns the GitHub Actions listener and its lifecycle. The terminal must not share or interfere with that listener process, stop action, or PRoot cleanup.
+
+**Implementation direction (not yet implemented):** move terminal process ownership into a dedicated, app-private service/session controller that is independent of the Dashboard composable and GitHub Actions listener. The UI should attach/detach as a client, reconnect to the same session, and preserve existing command input, output history, copy/paste, clear-screen, theme, and Start/Stop controls. Background execution must use Android-compliant foreground-service behavior and a visible notification where required. Service death must be reported as a session interruption, not falsely represented as a live shell.
+
+**Required regression gates before enabling the change:** navigate Dashboard ↔ Terminal repeatedly without losing the shell; switch apps and return; rotate/recreate Activity; verify service/session reconnection; explicitly Stop Shell and verify only the terminal process ends; verify RunnerService listener remains alive; retain history and all existing controls; verify service shutdown and notification behavior; run unit tests and ARM64 device acceptance tests. App force-stop/process death cannot be promised as survivable and must be documented as a session interruption unless device evidence proves otherwise.
+
+This audit is based on source inspection, not a new physical-device reproduction. No terminal lifecycle code has been changed by this documentation update.
+
+
+Detailed additive implementation and acceptance plan: [`docs/FM-TERMINAL-SESSION-PERSISTENCE.md`](docs/FM-TERMINAL-SESSION-PERSISTENCE.md). This is a design document only; terminal session persistence is not implemented or device-verified yet.
+
+
+### Terminal platform integration audit — 17 December 2026 (follow-up)
+
+- Inspected the current manifest and runner notification/service implementation. Existing permissions include FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE, POST_NOTIFICATIONS, and WAKE_LOCK. The existing RunnerService is a separate specialUse foreground service for GitHub Actions work; it must not be reused as the terminal owner.
+- The terminal migration must register its own non-exported service, use its own notification channel/ID and accurately declared foreground-service subtype if specialUse is selected. Existing runner declarations do not automatically cover a second service.
+- Handle Android 13 notification denial and foreground-service start failures explicitly. Do not show “Connected” until the service confirms a live Bash/PRoot process. No default wake lock or battery-optimization exemption is justified yet.
+- Preserve the existing line-oriented, non-PTY shell contract and SharedPreferences history/theme compatibility. PTY features are out of scope unless separately implemented and tested.
+- Detailed constraints added to docs/FM-TERMINAL-SESSION-PERSISTENCE.md.
+
+**Status:** platform audit and design refinement complete; implementation, CI, APK build, and ZTE device acceptance remain NOT DONE. No existing terminal control or runner behavior was changed.
+
+
+### Android foreground-service policy verification — 17 December 2026
+
+Official Android guidance was checked against this app's targetSdk 35. A terminal background session needs its own declared foreground-service type and service-level subtype; the existing RunnerService subtype does not describe terminal ownership. Start the terminal service only from a visible user action, with the runtime type matching the manifest. Android 12+ restricts background starts. Android 13 notification permission denial does not itself prevent every foreground-service start, but notification visibility changes; the UI must accurately explain visibility and never claim a connected shell until confirmed by the service. No implementation or device test is claimed. See docs/FM-TERMINAL-SESSION-PERSISTENCE.md for the design and official references.
