@@ -1413,3 +1413,27 @@ FM is developing a separate Android application, **FM Runner Manager** ([fmmusta
 - Mark every FM milestone as planned, partial, or verified against a real-device acceptance test. A runner reaching `Listening for Jobs` is not proof of a completed job.
 
 The FM replacement plan is maintained in [FM Runner Manager README](https://github.com/fmmustaqeem/Runner_Manager#fm-runner-direction--updated-2026-12-09).
+
+
+## FM progress log — 15–17 December 2026
+
+This section records FM-fork work and evidence; it does not change upstream DroidRunner status or claim an upstream release.
+
+### Completed and CI-verified
+
+- **PR #17 — PRoot process isolation:** draft PR [#17](https://github.com/fmmustaqeem/DroidRunner/pull/17), branch `fix/fm-home-proot-process-isolation`. The listener process scan is constrained to the GitHub Runner guest command so an independent FM Home Python PRoot sidecar is not selected for listener cleanup. Regression coverage includes two PRoot roots and verifies that only the runner PID is selected. CI run [#50068227955](https://github.com/fmmustaqeem/DroidRunner/actions/runs/50068227955) passed after correcting the test fixture.
+- **PR #18 — bundled Python:** draft PR [#18](https://github.com/fmmustaqeem/DroidRunner/pull/18), branch `feat/bundled-python-runtime`. The ARM64 runtime build installs Python 3 and verifies imports inside the built rootfs. Runtime bundle workflow [#50075373683](https://github.com/fmmustaqeem/DroidRunner/actions/runs/50075373683) passed; the Android workflow [#50075373857](https://github.com/fmmustaqeem/DroidRunner/actions/runs/50075373857) passed unit tests, debug APK assembly, runtime verification, and tools checks. The uploaded debug APK is a CI artifact, not a published release or installed update.
+- **PR #20 — private FM Home source provisioning design:** draft documentation-only PR [#20](https://github.com/fmmustaqeem/DroidRunner/pull/20). It specifies least-privilege repository access, signed immutable source archives, signature/hash/size validation, safe extraction, atomic activation and rollback. It does not add credentials, start a service, or activate a sidecar.
+
+### Terminal persistence — investigation, not yet fixed
+
+Source review of `TerminalScreen.kt` and `MainActivity.kt` found that the shell process is owned by a Compose `DisposableEffect`; disposal calls `session.stop()`. Navigating away from Terminal changes the screen state and removes that composable. Therefore the current implementation does not provide a service-owned shell session that survives screen disposal. App-process death is also not covered by a persistence mechanism for the interactive shell. This is a confirmed source-level lifecycle gap, not a device-reproduced fix.
+
+**Required next work:** introduce an additive, service-owned terminal-session lifecycle and reconnectable UI, preserve the existing terminal controls/history, and add lifecycle regression tests before changing behavior. Do not remove existing buttons, commands, or options. The foreground runner service must remain isolated from terminal stop/restart operations.
+
+### Security and release boundaries
+
+- FM Home's private source is not bundled into the public DroidRunner runtime; authenticated provisioning remains a design, not a working integration.
+- The visible GitHub Connector permission to `fm-home` is not proof of the Android app's GitHub App permission. Android app access remains **NOT VERIFIED**.
+- PRs #17, #18 and #20 are drafts and unmerged. No APK from these changes is recorded as installed on the ZTE device.
+- No token, private key, or secret is documented here.
