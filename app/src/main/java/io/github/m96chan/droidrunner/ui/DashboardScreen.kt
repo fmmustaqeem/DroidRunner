@@ -71,6 +71,7 @@ fun DashboardScreen(
             DiskPanel(system, capabilities, runtime, Modifier.weight(1f))
         }
         PowerNetPanel(system)
+        FmHomeActionsPanel(onOpenSetup)
         // Claims the space the monitors leave, so the log grows with the
         // screen instead of stranding an empty gap below the panel.
         RunnerPanel(runner, runtime, onStartRunner, onStopRunner, Modifier.weight(1f))
