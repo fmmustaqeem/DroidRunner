@@ -1467,3 +1467,8 @@ Detailed additive implementation and acceptance plan: [`docs/FM-TERMINAL-SESSION
 - Detailed constraints added to docs/FM-TERMINAL-SESSION-PERSISTENCE.md.
 
 **Status:** platform audit and design refinement complete; implementation, CI, APK build, and ZTE device acceptance remain NOT DONE. No existing terminal control or runner behavior was changed.
+
+
+### Android foreground-service policy verification — 17 December 2026
+
+Official Android guidance was checked against this app's targetSdk 35. A terminal background session needs its own declared foreground-service type and service-level subtype; the existing RunnerService subtype does not describe terminal ownership. Start the terminal service only from a visible user action, with the runtime type matching the manifest. Android 12+ restricts background starts. Android 13 notification permission denial does not itself prevent every foreground-service start, but notification visibility changes; the UI must accurately explain visibility and never claim a connected shell until confirmed by the service. No implementation or device test is claimed. See docs/FM-TERMINAL-SESSION-PERSISTENCE.md for the design and official references.
