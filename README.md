@@ -1437,3 +1437,19 @@ Source review of `TerminalScreen.kt` and `MainActivity.kt` found that the shell 
 - The visible GitHub Connector permission to `fm-home` is not proof of the Android app's GitHub App permission. Android app access remains **NOT VERIFIED**.
 - PRs #17, #18 and #20 are drafts and unmerged. No APK from these changes is recorded as installed on the ZTE device.
 - No token, private key, or secret is documented here.
+
+
+### Terminal lifecycle source audit — 17 December 2026 (follow-up)
+
+The source-level cause was confirmed in the current `main` implementation:
+
+- `MainActivity` renders `TerminalScreen` only while `showTerminal == true`; Dashboard navigation sets it to false, removing the terminal composable from the composition.
+- `TerminalScreen` owns `TerminalSession` through `remember(runtime, sessionGeneration)` and starts/stops it in `DisposableEffect(session)`.
+- The `DisposableEffect` cleanup calls `session.stop()`, which closes the shell writer and destroys the PRoot process. Therefore navigating away intentionally terminates the interactive shell; persisted transcript history is not the same as a persistent live session.
+- `RunnerService` already owns the GitHub Actions listener and its lifecycle. The terminal must not share or interfere with that listener process, stop action, or PRoot cleanup.
+
+**Implementation direction (not yet implemented):** move terminal process ownership into a dedicated, app-private service/session controller that is independent of the Dashboard composable and GitHub Actions listener. The UI should attach/detach as a client, reconnect to the same session, and preserve existing command input, output history, copy/paste, clear-screen, theme, and Start/Stop controls. Background execution must use Android-compliant foreground-service behavior and a visible notification where required. Service death must be reported as a session interruption, not falsely represented as a live shell.
+
+**Required regression gates before enabling the change:** navigate Dashboard ↔ Terminal repeatedly without losing the shell; switch apps and return; rotate/recreate Activity; verify service/session reconnection; explicitly Stop Shell and verify only the terminal process ends; verify RunnerService listener remains alive; retain history and all existing controls; verify service shutdown and notification behavior; run unit tests and ARM64 device acceptance tests. App force-stop/process death cannot be promised as survivable and must be documented as a session interruption unless device evidence proves otherwise.
+
+This audit is based on source inspection, not a new physical-device reproduction. No terminal lifecycle code has been changed by this documentation update.
