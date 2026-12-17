@@ -66,3 +66,19 @@ Run only after CI passes and a reviewable APK is available. Verify Dashboard/Ter
 ## Non-regression rule
 
 This is an additive upgrade. Do not remove or rename existing terminal controls, dashboard options, runner commands, or existing behavior. Keep the implementation behind a feature-safe transition until automated and physical-device acceptance gates pass. Do not merge or install without the required review/approval.
+
+
+## Platform integration audit — 17 December 2026
+
+The current `app/src/main/AndroidManifest.xml` already declares `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `POST_NOTIFICATIONS`, and `WAKE_LOCK`. `RunnerService` is registered as a `specialUse` foreground service with the subtype “Runs user-configured CI jobs on this device”. This is useful existing platform groundwork, but it does not make the terminal persistent: the terminal currently has no service declaration or independent notification channel.
+
+Implementation constraints derived from this audit:
+
+- Register a **separate, non-exported** terminal service. Do not repurpose `RunnerService` or its notification ID/channel; runner lifecycle and terminal lifecycle must remain independent.
+- If the terminal service uses `specialUse`, declare its own accurate subtype property and use a distinct notification channel/ID. Review current Android target-SDK and foreground-service start rules before implementation; do not assume the existing RunnerService declaration automatically covers a second service.
+- Start/attach from a user-visible Terminal action. Handle Android 13 notification-permission denial and foreground-service start exceptions explicitly; do not report a connected session unless the service confirms the live process.
+- Do not acquire a wake lock by default. First measure whether the foreground service and process I/O are sufficient; any additional battery exemption or wake lock needs a narrowly justified lifecycle and release path.
+- The existing runtime command is a non-PTY line-oriented Bash process. Preserve that contract in the first migration; do not imply support for curses, job control, raw Ctrl-C, or terminal resize unless a PTY is separately implemented and tested.
+- Existing `TerminalScreen` controls and SharedPreferences transcript/theme keys must remain backward compatible during the migration.
+
+**Evidence boundary:** the manifest and service declarations were inspected from `main` on 17 December 2026. No service implementation, APK build, or physical-device test was performed as part of this audit.
