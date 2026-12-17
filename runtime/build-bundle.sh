@@ -96,9 +96,19 @@ trap cleanup EXIT
 chroot "$WORK_DIR/rootfs" /usr/bin/env DEBIAN_FRONTEND=noninteractive bash -eu <<'EOF'
 apt-get update -qq
 # .NET runtime deps used by the actions runner, plus the tools jobs expect.
+# Python is part of the device runtime contract: FM Home's local authorization
+# server and one-shot worker use only the standard library (including ssl and
+# sqlite3). Install the distro interpreter, not pip packages or a second venv.
 apt-get install -y -qq --no-install-recommends \
     ca-certificates curl git openssl \
-    libicu74 libkrb5-3 zlib1g liblttng-ust1t64
+    libicu74 libkrb5-3 zlib1g liblttng-ust1t64 \
+    python3
+# Fail the bundle build if the interpreter or any module required by the
+# loopback HTTPS/SQLite worker is missing from the actual chroot.
+python3 - <<'PY'
+import hashlib, http.server, json, pathlib, signal, sqlite3, ssl, threading, urllib.request
+print("FM_PYTHON_RUNTIME_PASS", __import__("sys").version.split()[0])
+PY
 apt-get clean
 rm -rf /var/lib/apt/lists/*
 EOF
