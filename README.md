@@ -1424,3 +1424,5 @@ The FM replacement plan is maintained in [FM Runner Manager README](https://gith
 - Scope: app-process/activity-composition lifetime only. This is not yet a dedicated foreground-service implementation and does not guarantee survival of process death, force-stop, reboot, or OS reclamation. PTY/job-control semantics are not added.
 - Device acceptance on Android 13 / ZTE Z2352N is **PENDING**. No APK has been installed, and PR #22 has not been merged.
 - Next: complete CI, review any build findings, then implement and test a dedicated terminal service without coupling it to RunnerService.
+- Follow-up hardening: when the retained terminal is hidden, its input focus is cleared and the software keyboard is dismissed. This prevents a hidden terminal input from retaining focus/IME while navigating to Dashboard or Setup; the shell process remains alive. Commit: `709272466e00330f1196707b4b63cbdfaa0647f3`.
+- CI run #118 / `50091977059` was running for README commit `0eb19f3`; the next commit triggers a fresh build for this focus/IME hardening. No device acceptance is claimed.
