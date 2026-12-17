@@ -118,7 +118,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onStartRunner = { startRunner() },
                             onStopRunner = {
-                                startService(Intent(this, RunnerService::class.java).setAction(RunnerService.ACTION_STOP))
+                                startService(Intent(this@MainActivity, RunnerService::class.java).setAction(RunnerService.ACTION_STOP))
                             },
                         )
                     }
