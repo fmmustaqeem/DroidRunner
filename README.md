@@ -1426,3 +1426,10 @@ The FM replacement plan is maintained in [FM Runner Manager README](https://gith
 - Next: complete CI, review any build findings, then implement and test a dedicated terminal service without coupling it to RunnerService.
 - Follow-up hardening: when the retained terminal is hidden, its input focus is cleared and the software keyboard is dismissed. This prevents a hidden terminal input from retaining focus/IME while navigating to Dashboard or Setup; the shell process remains alive. Commit: `709272466e00330f1196707b4b63cbdfaa0647f3`.
 - CI run #118 / `50091977059` was running for README commit `0eb19f3`; the next commit triggers a fresh build for this focus/IME hardening. No device acceptance is claimed.
+
+
+### CI correction — 2026-12-17
+
+- CI run #120 / `50092344915`: Tools job **PASS**; Android compile **FAIL** at `MainActivity.kt:121`. The new nested Compose `Box` made unqualified `this` resolve to `BoxScope`, not the Activity, in the existing RunnerService stop intent.
+- Corrected the receiver to `this@MainActivity` in commit `ed1ab60abf3f684ef3f2c75433d34f1a507ed212`. This is a receiver-qualification fix only; it preserves the Stop Runner action and all terminal behavior.
+- A fresh CI run is required to verify Kotlin compilation, unit tests, APK runtime bundling, and artifact creation. No APK/device test is claimed until those checks complete.
