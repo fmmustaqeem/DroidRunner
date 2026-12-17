@@ -13,6 +13,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,6 +60,7 @@ class MainActivity : ComponentActivity() {
                 // First run drops the user straight into setup.
                 var showSetup by remember { mutableStateOf(!configuredAtLaunch) }
                 var showTerminal by remember { mutableStateOf(false) }
+                var terminalOpened by remember { mutableStateOf(false) }
                 val notificationPermission =
                     rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
                 val runner by RunnerStatus.snapshot.collectAsState()
@@ -103,25 +105,32 @@ class MainActivity : ComponentActivity() {
                         // has already run, so bring it up here (issue #46).
                         onStartRunner = { startRunner() },
                     )
-                } else if (showTerminal) {
-                    TerminalScreen(
-                        runtime = runtime,
-                        nativeLibraryDir = applicationInfo.nativeLibraryDir,
-                        cacheDir = cacheDir,
-                        onBack = { showTerminal = false },
-                    )
                 } else {
-                    DashboardScreen(
-                        capabilities = capabilities,
-                        runtime = runtime,
-                        monitor = monitor,
-                        onOpenSetup = { showSetup = true },
-                        onOpenTerminal = { showTerminal = true },
-                        onStartRunner = { startRunner() },
-                        onStopRunner = {
-                            startService(Intent(this, RunnerService::class.java).setAction(RunnerService.ACTION_STOP))
-                        },
-                    )
+                    Box {
+                        DashboardScreen(
+                            capabilities = capabilities,
+                            runtime = runtime,
+                            monitor = monitor,
+                            onOpenSetup = { showSetup = true },
+                            onOpenTerminal = {
+                                terminalOpened = true
+                                showTerminal = true
+                            },
+                            onStartRunner = { startRunner() },
+                            onStopRunner = {
+                                startService(Intent(this, RunnerService::class.java).setAction(RunnerService.ACTION_STOP))
+                            },
+                        )
+                        if (terminalOpened) {
+                            TerminalScreen(
+                                runtime = runtime,
+                                nativeLibraryDir = applicationInfo.nativeLibraryDir,
+                                cacheDir = cacheDir,
+                                onBack = { showTerminal = false },
+                                visible = showTerminal,
+                            )
+                        }
+                    }
                 }
             }
         }
