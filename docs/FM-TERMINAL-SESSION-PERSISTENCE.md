@@ -82,3 +82,12 @@ Implementation constraints derived from this audit:
 - Existing `TerminalScreen` controls and SharedPreferences transcript/theme keys must remain backward compatible during the migration.
 
 **Evidence boundary:** the manifest and service declarations were inspected from `main` on 17 December 2026. No service implementation, APK build, or physical-device test was performed as part of this audit.
+
+
+## Android foreground-service policy check — 17 December 2026
+
+Official Android guidance confirms that apps targeting API 34+ must declare a foreground-service type and its corresponding permission; `specialUse` requires the service-level subtype property. This app currently targets API 35. Therefore, if the terminal needs an ongoing foreground service, the separate service must declare `specialUse`, request the already-declared `FOREGROUND_SERVICE_SPECIAL_USE` permission, and provide a precise terminal-session subtype. The runtime `startForeground()` type must match the manifest declaration.
+
+The terminal service must be started directly from a visible user action while the Activity is foregrounded, not from a background receiver. Android 12+ restricts foreground-service starts from the background. Android 13 notification permission denial does **not** mean the app can silently claim a notification is visible: foreground-service notices may be absent from the notification drawer while remaining visible in the system's active-app/task-manager UI. The app must explain this state and must never report a shell as connected before the service confirms it.
+
+References: Android Developers, [foreground service types](https://developer.android.com/develop/background-work/services/fgs/service-types) and [foreground-service changes](https://developer.android.com/develop/background-work/services/fgs/changes).
