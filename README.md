@@ -1413,3 +1413,12 @@ FM is developing a separate Android application, **FM Runner Manager** ([fmmusta
 - Mark every FM milestone as planned, partial, or verified against a real-device acceptance test. A runner reaching `Listening for Jobs` is not proof of a completed job.
 
 The FM replacement plan is maintained in [FM Runner Manager README](https://github.com/fmmustaqeem/Runner_Manager#fm-runner-direction--updated-2026-12-09).
+
+
+## FM Home action panel — 17 December 2026
+
+- Added a dedicated **FM** entry on the Android dashboard and a separate FM Home Actions screen, keeping the compact device-monitor dashboard from becoming overcrowded.
+- The screen lists the fixed read-only action set: `device.health`, `repo.status`, and `bridge.self_test`.
+- Run controls are intentionally disabled until the Android authenticated bridge, local authority lifecycle, worker provisioning, and verified result transport are implemented. The screen explicitly reports that no task is submitted.
+- This is a UI foundation only. It does not yet execute FM Home actions, start the authorization service, provision tokens, or connect to a web control panel.
+- Android CI must pass before treating this UI change as build-verified. No APK release is created by this commit.
