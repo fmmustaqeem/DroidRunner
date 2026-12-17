@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -166,6 +167,7 @@ fun TerminalScreen(
     var lightTheme by remember { mutableStateOf(historyPrefs.getBoolean(TERMINAL_LIGHT_THEME_KEY, false)) }
     val scroll = rememberScrollState()
     val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     val clipboard = remember(context) { context.getSystemService(ClipboardManager::class.java) }
     val background = if (lightTheme) Color(0xFFF4F6F8) else TerminalBackground
     val outputBackground = if (lightTheme) Color.White else Color(0xFF080B0E)
@@ -196,6 +198,13 @@ fun TerminalScreen(
     }
     LaunchedEffect(lines.size) {
         scroll.animateScrollTo(scroll.maxValue)
+    }
+
+    LaunchedEffect(visible) {
+        if (!visible) {
+            keyboard?.hide()
+            focusManager.clearFocus(force = true)
+        }
     }
 
     val visibilityModifier = if (visible) Modifier.fillMaxSize() else Modifier.size(1.dp).alpha(0f)
