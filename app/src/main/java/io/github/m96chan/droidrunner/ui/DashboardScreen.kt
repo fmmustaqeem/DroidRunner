@@ -48,6 +48,7 @@ fun DashboardScreen(
     monitor: SystemMonitor,
     onOpenSetup: () -> Unit,
     onOpenTerminal: () -> Unit,
+    onOpenFmActions: () -> Unit,
     onStartRunner: () -> Unit,
     onStopRunner: () -> Unit,
 ) {
@@ -64,14 +65,13 @@ fun DashboardScreen(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Header(capabilities, runner, onOpenSetup, onOpenTerminal)
+        Header(capabilities, runner, onOpenSetup, onOpenTerminal, onOpenFmActions)
         CpuPanel(system)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MemPanel(system, Modifier.weight(1f))
             DiskPanel(system, capabilities, runtime, Modifier.weight(1f))
         }
         PowerNetPanel(system)
-        FmHomeActionsPanel(onOpenSetup)
         // Claims the space the monitors leave, so the log grows with the
         // screen instead of stranding an empty gap below the panel.
         RunnerPanel(runner, runtime, onStartRunner, onStopRunner, Modifier.weight(1f))
@@ -79,7 +79,7 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun Header(capabilities: DeviceCapabilities, runner: RunnerSnapshot, onOpenSetup: () -> Unit, onOpenTerminal: () -> Unit) {
+private fun Header(capabilities: DeviceCapabilities, runner: RunnerSnapshot, onOpenSetup: () -> Unit, onOpenTerminal: () -> Unit, onOpenFmActions: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         // Keep navigation controls in their own row. A long runner state such
         // as "Listening for jobs" must never consume their width or cover them.
@@ -92,6 +92,11 @@ private fun Header(capabilities: DeviceCapabilities, runner: RunnerSnapshot, onO
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            TextButton(
+                onClick = onOpenFmActions,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                colors = ButtonDefaults.textButtonColors(contentColor = BtopColors.Magenta),
+            ) { Text("FM", maxLines = 1) }
             TextButton(
                 onClick = onOpenTerminal,
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
