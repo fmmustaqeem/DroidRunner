@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -31,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -128,6 +130,7 @@ fun TerminalScreen(
     nativeLibraryDir: String,
     cacheDir: java.io.File,
     onBack: () -> Unit,
+    visible: Boolean = true,
 ) {
     val context = LocalContext.current
     val historyPrefs = remember(context) {
@@ -195,9 +198,10 @@ fun TerminalScreen(
         scroll.animateScrollTo(scroll.maxValue)
     }
 
+    val visibilityModifier = if (visible) Modifier.fillMaxSize() else Modifier.size(1.dp).alpha(0f)
+
     Column(
-        Modifier
-            .fillMaxSize()
+        visibilityModifier
             .background(background)
             .imePadding()
             .navigationBarsPadding()
