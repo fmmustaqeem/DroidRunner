@@ -92,14 +92,18 @@ object ProcessTree {
      * left behind by a previous run of the app, which `init` has re-parented
      * and which no longer descend from anything we hold.
      */
-    fun pidsMatching(marker: String, proc: File = PROC): List<Int> =
+    fun pidsMatching(
+        marker: String,
+        proc: File = PROC,
+        requiredMarker: String? = null,
+    ): List<Int> =
         proc.listFiles().orEmpty().mapNotNull { entry ->
             val pid = entry.name.toIntOrNull() ?: return@mapNotNull null
             // Same reason as in [snapshotParents]: an entry that has gone away
             // is one process fewer to stop, not a reason to stop looking.
             val cmdline = runCatching { File(entry, "cmdline").readText() }.getOrNull()
                 ?: return@mapNotNull null
-            pid.takeIf { cmdline.contains(marker) }
+            pid.takeIf { cmdline.contains(marker) && (requiredMarker == null || cmdline.contains(requiredMarker)) }
         }
 
     fun signal(pid: Int, signal: Int) {
