@@ -92,21 +92,21 @@ class MainActivity : ComponentActivity() {
                     if (showTerminal) showTerminal = false else showSetup = false
                 }
 
-                if (inPip) {
-                    PipScreen(monitor = monitor)
-                } else if (showSetup) {
-                    SetupScreen(
-                        capabilities = capabilities,
-                        runtime = runtime,
-                        secretStore = secretStore,
-                        onClose = { showSetup = false },
-                        // Repairing a runtime from setup leaves a device that
-                        // is a runner again; the launch-time autostart above
-                        // has already run, so bring it up here (issue #46).
-                        onStartRunner = { startRunner() },
-                    )
-                } else {
-                    Box {
+                Box {
+                    if (inPip) {
+                        PipScreen(monitor = monitor)
+                    } else if (showSetup) {
+                        SetupScreen(
+                            capabilities = capabilities,
+                            runtime = runtime,
+                            secretStore = secretStore,
+                            onClose = { showSetup = false },
+                            // Repairing a runtime from setup leaves a device that
+                            // is a runner again; the launch-time autostart above
+                            // has already run, so bring it up here (issue #46).
+                            onStartRunner = { startRunner() },
+                        )
+                    } else {
                         DashboardScreen(
                             capabilities = capabilities,
                             runtime = runtime,
@@ -121,15 +121,15 @@ class MainActivity : ComponentActivity() {
                                 startService(Intent(this, RunnerService::class.java).setAction(RunnerService.ACTION_STOP))
                             },
                         )
-                        if (terminalOpened) {
-                            TerminalScreen(
-                                runtime = runtime,
-                                nativeLibraryDir = applicationInfo.nativeLibraryDir,
-                                cacheDir = cacheDir,
-                                onBack = { showTerminal = false },
-                                visible = showTerminal,
-                            )
-                        }
+                    }
+                    if (terminalOpened) {
+                        TerminalScreen(
+                            runtime = runtime,
+                            nativeLibraryDir = applicationInfo.nativeLibraryDir,
+                            cacheDir = cacheDir,
+                            onBack = { showTerminal = false },
+                            visible = showTerminal && !inPip,
+                        )
                     }
                 }
             }
