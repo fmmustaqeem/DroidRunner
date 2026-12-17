@@ -1453,3 +1453,6 @@ The source-level cause was confirmed in the current `main` implementation:
 **Required regression gates before enabling the change:** navigate Dashboard ↔ Terminal repeatedly without losing the shell; switch apps and return; rotate/recreate Activity; verify service/session reconnection; explicitly Stop Shell and verify only the terminal process ends; verify RunnerService listener remains alive; retain history and all existing controls; verify service shutdown and notification behavior; run unit tests and ARM64 device acceptance tests. App force-stop/process death cannot be promised as survivable and must be documented as a session interruption unless device evidence proves otherwise.
 
 This audit is based on source inspection, not a new physical-device reproduction. No terminal lifecycle code has been changed by this documentation update.
+
+
+Detailed additive implementation and acceptance plan: [`docs/FM-TERMINAL-SESSION-PERSISTENCE.md`](docs/FM-TERMINAL-SESSION-PERSISTENCE.md). This is a design document only; terminal session persistence is not implemented or device-verified yet.
