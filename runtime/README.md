@@ -34,13 +34,19 @@ script. CI runs this step automatically before assembling the APK.
 Produces `droidrunner-runtime-arm64.tar.gz` + `runtime-manifest.json`:
 
 ```text
-rootfs/            Ubuntu base (arm64) + runner dependencies (libicu, krb5,
-                   lttng-ust, zlib, git, curl, ca-certificates)
+rootfs/            Ubuntu base (arm64) + runner dependencies, Python 3,
+                   standard-library SSL/HTTPS and SQLite modules
 home/runner/       official actions/runner linux-arm64 release
 ```
 
-It stops there. The manifest has to be signed before any device carrying a
-trusted key will install the bundle — see [Manifest format](#manifest-format).
+The rootfs includes the Ubuntu-packaged Python 3 interpreter required by FM
+Home's local authorization service and one-shot worker. The build verifies
+that the actual chroot can import the standard-library modules used for
+loopback TLS, HTTP, SQLite, JSON, signals and threading; it does not install
+pip packages or third-party Python dependencies.
+
+The manifest has to be signed before any device carrying a trusted key will
+install the bundle — see [Manifest format](#manifest-format).
 
 Requirements: an ARM64 Linux host, root (the dependency install chroots into
 the rootfs). The easiest way to build is the **Runtime bundle** GitHub Actions
