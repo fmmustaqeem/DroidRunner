@@ -161,7 +161,7 @@ class ProcessTreeTest {
         // Exactly what RunnerService.listenerProcesses() does: find proot by its
         // path, then take everything under it.
         process(pid = 100, ppid = 1, "app_process", "io.github.m96chan.droidrunner")
-        process(pid = 200, ppid = 100, libproot)
+        process(pid = 200, ppid = 100, libproot, "-r", "/data/runner/rootfs", "/home/runner/run.sh")
         process(pid = 300, ppid = 200, "/bin/sh", "run.sh")
         process(pid = 400, ppid = 300, "Runner.Listener", "run")
         process(pid = 700, ppid = 1, "/system/bin/logd")
