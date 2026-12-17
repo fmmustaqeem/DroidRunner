@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -31,8 +32,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -128,6 +131,7 @@ fun TerminalScreen(
     nativeLibraryDir: String,
     cacheDir: java.io.File,
     onBack: () -> Unit,
+    visible: Boolean = true,
 ) {
     val context = LocalContext.current
     val historyPrefs = remember(context) {
@@ -163,6 +167,7 @@ fun TerminalScreen(
     var lightTheme by remember { mutableStateOf(historyPrefs.getBoolean(TERMINAL_LIGHT_THEME_KEY, false)) }
     val scroll = rememberScrollState()
     val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     val clipboard = remember(context) { context.getSystemService(ClipboardManager::class.java) }
     val background = if (lightTheme) Color(0xFFF4F6F8) else TerminalBackground
     val outputBackground = if (lightTheme) Color.White else Color(0xFF080B0E)
@@ -195,9 +200,17 @@ fun TerminalScreen(
         scroll.animateScrollTo(scroll.maxValue)
     }
 
+    LaunchedEffect(visible) {
+        if (!visible) {
+            keyboard?.hide()
+            focusManager.clearFocus(force = true)
+        }
+    }
+
+    val visibilityModifier = if (visible) Modifier.fillMaxSize() else Modifier.size(1.dp).alpha(0f)
+
     Column(
-        Modifier
-            .fillMaxSize()
+        visibilityModifier
             .background(background)
             .imePadding()
             .navigationBarsPadding()
