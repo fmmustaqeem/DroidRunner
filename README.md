@@ -1413,3 +1413,8 @@ FM is developing a separate Android application, **FM Runner Manager** ([fmmusta
 - Mark every FM milestone as planned, partial, or verified against a real-device acceptance test. A runner reaching `Listening for Jobs` is not proof of a completed job.
 
 The FM replacement plan is maintained in [FM Runner Manager README](https://github.com/fmmustaqeem/Runner_Manager#fm-runner-direction--updated-2026-12-09).
+
+
+## FM Home private source integration — design gate
+
+The ARM64 runtime currently has a separate proposal for securely provisioning FM Home's private Python source without copying it into this public repository or runtime bundle. See [FM Home private source provisioning design](docs/FM-HOME-PRIVATE-SOURCE-PROVISIONING.md). This is a design proposal only; no sidecar service, credentials, or background worker are enabled.
