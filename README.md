@@ -1441,3 +1441,11 @@ terminal session and app-private Ubuntu data are not migrated or modified.
 This integration is being reviewed on a feature branch. Do not treat it as device
 verified or release ready until Android CI, UI navigation tests and an on-device
 smoke test pass.
+
+
+### FM Workflow Workspace PR #23 verification — 2026-12-18
+
+- Android workflow run [#123](https://github.com/fmmustaqeem/DroidRunner/actions/runs/50337959692) completed SUCCESS for PR #23.
+- Both Android build and tools jobs passed. The build ran `testDebugUnitTest assembleDebug`, verified the APK contains the bundled ARM64 runtime, and uploaded the build artifact.
+- The workflow workspace uses its separate `wakil_workflows` SharedPreferences namespace. Existing RunnerService, terminal session, setup, runtime, and credentials are outside this change.
+- **Device smoke test remains pending:** no install or on-phone navigation test is claimed; PR #23 remains Draft and unmerged. No release APK was published.
