@@ -48,6 +48,7 @@ fun DashboardScreen(
     monitor: SystemMonitor,
     onOpenSetup: () -> Unit,
     onOpenTerminal: () -> Unit,
+    onOpenWorkspace: () -> Unit,
     onStartRunner: () -> Unit,
     onStopRunner: () -> Unit,
 ) {
@@ -64,7 +65,7 @@ fun DashboardScreen(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Header(capabilities, runner, onOpenSetup, onOpenTerminal)
+        Header(capabilities, runner, onOpenSetup, onOpenTerminal, onOpenWorkspace)
         CpuPanel(system)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MemPanel(system, Modifier.weight(1f))
@@ -78,7 +79,7 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun Header(capabilities: DeviceCapabilities, runner: RunnerSnapshot, onOpenSetup: () -> Unit, onOpenTerminal: () -> Unit) {
+private fun Header(capabilities: DeviceCapabilities, runner: RunnerSnapshot, onOpenSetup: () -> Unit, onOpenTerminal: () -> Unit, onOpenWorkspace: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         // Keep navigation controls in their own row. A long runner state such
         // as "Listening for jobs" must never consume their width or cover them.
@@ -96,6 +97,11 @@ private fun Header(capabilities: DeviceCapabilities, runner: RunnerSnapshot, onO
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                 colors = ButtonDefaults.textButtonColors(contentColor = BtopColors.Cyan),
             ) { Text("Terminal", maxLines = 1) }
+            TextButton(
+                onClick = onOpenWorkspace,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                colors = ButtonDefaults.textButtonColors(contentColor = BtopColors.Magenta),
+            ) { Text("Workflows", maxLines = 1) }
             TextButton(
                 onClick = onOpenSetup,
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
