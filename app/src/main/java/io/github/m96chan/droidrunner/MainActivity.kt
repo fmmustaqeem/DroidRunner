@@ -30,6 +30,7 @@ import io.github.m96chan.droidrunner.ui.DashboardScreen
 import io.github.m96chan.droidrunner.ui.PipScreen
 import io.github.m96chan.droidrunner.ui.SetupScreen
 import io.github.m96chan.droidrunner.ui.TerminalScreen
+import io.github.m96chan.droidrunner.ui.WorkflowWorkspaceScreen
 import io.github.m96chan.droidrunner.ui.shouldOfferPip
 import io.github.m96chan.droidrunner.ui.theme.BtopTheme
 import java.io.File
@@ -59,6 +60,7 @@ class MainActivity : ComponentActivity() {
                 // First run drops the user straight into setup.
                 var showSetup by remember { mutableStateOf(!configuredAtLaunch) }
                 var showTerminal by remember { mutableStateOf(false) }
+                var showWorkspace by remember { mutableStateOf(false) }
                 val notificationPermission =
                     rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
                 val runner by RunnerStatus.snapshot.collectAsState()
@@ -82,12 +84,16 @@ class MainActivity : ComponentActivity() {
 
                 // Keep the system's idea of whether to shrink this activity in
                 // step with what is actually on screen.
-                LaunchedEffect(showSetup, showTerminal, runner.state) {
-                    offerPip(shouldOfferPip(pipSupported, showSetup || showTerminal, runner.state))
+                LaunchedEffect(showSetup, showTerminal, showWorkspace, runner.state) {
+                    offerPip(shouldOfferPip(pipSupported, showSetup || showTerminal || showWorkspace, runner.state))
                 }
 
-                BackHandler(enabled = showSetup || showTerminal) {
-                    if (showTerminal) showTerminal = false else showSetup = false
+                BackHandler(enabled = showSetup || showTerminal || showWorkspace) {
+                    when {
+                        showWorkspace -> showWorkspace = false
+                        showTerminal -> showTerminal = false
+                        else -> showSetup = false
+                    }
                 }
 
                 if (inPip) {
@@ -110,6 +116,8 @@ class MainActivity : ComponentActivity() {
                         cacheDir = cacheDir,
                         onBack = { showTerminal = false },
                     )
+                } else if (showWorkspace) {
+                    WorkflowWorkspaceScreen(onClose = { showWorkspace = false })
                 } else {
                     DashboardScreen(
                         capabilities = capabilities,
@@ -117,6 +125,7 @@ class MainActivity : ComponentActivity() {
                         monitor = monitor,
                         onOpenSetup = { showSetup = true },
                         onOpenTerminal = { showTerminal = true },
+                        onOpenWorkspace = { showWorkspace = true },
                         onStartRunner = { startRunner() },
                         onStopRunner = {
                             startService(Intent(this, RunnerService::class.java).setAction(RunnerService.ACTION_STOP))

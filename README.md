@@ -1413,3 +1413,39 @@ FM is developing a separate Android application, **FM Runner Manager** ([fmmusta
 - Mark every FM milestone as planned, partial, or verified against a real-device acceptance test. A runner reaching `Listening for Jobs` is not proof of a completed job.
 
 The FM replacement plan is maintained in [FM Runner Manager README](https://github.com/fmmustaqeem/Runner_Manager#fm-runner-direction--updated-2026-12-09).
+
+
+## Wakil Workflow workspace integration — draft
+
+The FM fork adds a local-first **Workflows** screen, adapted from the FM-owned
+`wakilmustaqeem/Wakil-Standalone-APK-` MVP:
+
+- Local app registry with name, category, optional HTTPS URL and MANUAL ONLY status.
+- Ordered workflow templates with source app, destination app and stage descriptions.
+- Local run-history entries recording metadata and the explicit `RECORDED ONLY` status.
+- Dashboard entry and a separate screen route; existing Dashboard, Setup, Terminal,
+  Picture-in-Picture and RunnerService paths remain separate.
+
+### Safety and scope
+
+This is a UI/data-model port, **not an automation executor**. It does not launch
+third-party apps, access their accounts, send messages, invoke connectors, or start
+GitHub Actions jobs. Registry entries do not grant permissions. Run-history entries
+are records of user intent only.
+
+The screen uses its own `wakil_workflows` SharedPreferences file and JSON keys
+(`apps`, `workflows`, `run_logs`) to avoid collisions with DroidRunner's existing
+runner/setup preferences. Existing DroidRunner runtime, credentials, registration,
+terminal session and app-private Ubuntu data are not migrated or modified.
+
+This integration is being reviewed on a feature branch. Do not treat it as device
+verified or release ready until Android CI, UI navigation tests and an on-device
+smoke test pass.
+
+
+### FM Workflow Workspace PR #23 verification — 2026-12-18
+
+- Android workflow run [#123](https://github.com/fmmustaqeem/DroidRunner/actions/runs/50337959692) completed SUCCESS for PR #23.
+- Both Android build and tools jobs passed. The build ran `testDebugUnitTest assembleDebug`, verified the APK contains the bundled ARM64 runtime, and uploaded the build artifact.
+- The workflow workspace uses its separate `wakil_workflows` SharedPreferences namespace. Existing RunnerService, terminal session, setup, runtime, and credentials are outside this change.
+- **Device smoke test remains pending:** no install or on-phone navigation test is claimed; PR #23 remains Draft and unmerged. No release APK was published.
