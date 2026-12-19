@@ -20,6 +20,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.github.m96chan.droidrunner.device.DeviceCapabilities
+import io.github.m96chan.droidrunner.bridge.FmBridgePolicy
+import io.github.m96chan.droidrunner.bridge.FmBridgeService
+import io.github.m96chan.droidrunner.ui.FmBridgeSettingsScreen
 import io.github.m96chan.droidrunner.monitor.SystemMonitor
 import io.github.m96chan.droidrunner.runner.RunnerService
 import io.github.m96chan.droidrunner.runner.RunnerState
@@ -59,6 +62,7 @@ class MainActivity : ComponentActivity() {
                 // First run drops the user straight into setup.
                 var showSetup by remember { mutableStateOf(!configuredAtLaunch) }
                 var showTerminal by remember { mutableStateOf(false) }
+                var showBridge by remember { mutableStateOf(false) }
                 val notificationPermission =
                     rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
                 val runner by RunnerStatus.snapshot.collectAsState()
@@ -86,12 +90,23 @@ class MainActivity : ComponentActivity() {
                     offerPip(shouldOfferPip(pipSupported, showSetup || showTerminal, runner.state))
                 }
 
-                BackHandler(enabled = showSetup || showTerminal) {
-                    if (showTerminal) showTerminal = false else showSetup = false
+                BackHandler(enabled = showSetup || showTerminal || showBridge) {
+                    when { showBridge -> showBridge = false; showTerminal -> showTerminal = false; else -> showSetup = false }
                 }
 
                 if (inPip) {
                     PipScreen(monitor = monitor)
+                } else if (showBridge) {
+                    FmBridgeSettingsScreen(
+                        preferences = getSharedPreferences(FmBridgeService.PREFERENCES, MODE_PRIVATE),
+                        onStart = {
+                            startForegroundService(Intent(this, FmBridgeService::class.java).setAction(FmBridgePolicy.ACTION_START))
+                        },
+                        onStop = {
+                            startService(Intent(this, FmBridgeService::class.java).setAction(FmBridgePolicy.ACTION_STOP))
+                        },
+                        onBack = { showBridge = false },
+                    )
                 } else if (showSetup) {
                     SetupScreen(
                         capabilities = capabilities,
@@ -117,6 +132,7 @@ class MainActivity : ComponentActivity() {
                         monitor = monitor,
                         onOpenSetup = { showSetup = true },
                         onOpenTerminal = { showTerminal = true },
+                        onOpenBridge = { showBridge = true },
                         onStartRunner = { startRunner() },
                         onStopRunner = {
                             startService(Intent(this, RunnerService::class.java).setAction(RunnerService.ACTION_STOP))

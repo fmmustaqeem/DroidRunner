@@ -50,3 +50,18 @@ execute; this scaffold does not implement either phase.
 
 No server initialization, token generation, certificate generation, service
 startup, or device test is part of this PR.
+
+
+## Local settings screen
+
+The Dashboard now exposes an FM Bridge settings screen with a local opt-in
+switch and explicit Start/Stop controls. The switch persists only the enabled
+flag in app-private preferences; it does not start the service. Start requires
+the opt-in flag and sends the explicit start action. Disabling the switch sends
+the stop action. The screen labels the worker identity as not registered and
+the running state as not connected to transport.
+
+This UI does not provision credentials, register a worker, contact FM Home, or
+execute tasks. Service status shown in the screen is a local lifecycle hint,
+not proof of a live worker connection. Physical-device validation remains
+required.

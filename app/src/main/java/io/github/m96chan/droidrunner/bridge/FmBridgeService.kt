@@ -29,6 +29,7 @@ class FmBridgeService : Service() {
         when (intent?.action) {
             FmBridgePolicy.ACTION_STOP -> {
                 stopForeground(STOP_FOREGROUND_REMOVE)
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().putBoolean(KEY_RUNNING, false).apply()
                 stopSelf(startId)
                 return START_NOT_STICKY
             }
@@ -52,11 +53,17 @@ class FmBridgeService : Service() {
                 .setOnlyAlertOnce(true)
                 .build(),
         )
+        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().putBoolean(KEY_RUNNING, true).apply()
         // No sticky restart: the owner must explicitly start the bridge again.
         return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().putBoolean(KEY_RUNNING, false).apply()
+        super.onDestroy()
+    }
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -73,6 +80,7 @@ class FmBridgeService : Service() {
     companion object {
         const val PREFERENCES = "fm_bridge"
         const val KEY_ENABLED = "enabled"
+        const val KEY_RUNNING = "running"
         private const val CHANNEL_ID = "fm_bridge"
         private const val NOTIFICATION_ID = 198
     }
