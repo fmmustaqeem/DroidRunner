@@ -36,8 +36,9 @@ fun FmBridgeSettingsScreen(
     var enabled by remember {
         mutableStateOf(preferences.getBoolean(FmBridgeService.KEY_ENABLED, false))
     }
-    var running by remember {
-        mutableStateOf(preferences.getBoolean(FmBridgeService.KEY_RUNNING, false))
+    var startRequested by remember { mutableStateOf(false) }
+    val lastRecordedRunning = remember {
+        preferences.getBoolean(FmBridgeService.KEY_RUNNING, false)
     }
 
     Column(
@@ -65,7 +66,7 @@ fun FmBridgeSettingsScreen(
                     preferences.edit().putBoolean(FmBridgeService.KEY_ENABLED, checked).apply()
                     if (!checked) {
                         onStop()
-                        running = false
+                        startRequested = false
                     }
                 },
             )
@@ -73,21 +74,25 @@ fun FmBridgeSettingsScreen(
         Text("Worker identity", color = BtopColors.Cyan, style = MaterialTheme.typography.titleSmall)
         Text("Not registered", color = BtopColors.Dim)
         Text("Service status", color = BtopColors.Cyan, style = MaterialTheme.typography.titleSmall)
-        Text(if (running) "Started · transport not connected" else "Stopped", color = if (running) BtopColors.Yellow else BtopColors.Dim)
+        Text(
+            if (lastRecordedRunning) "Last recorded: start requested · not connected"
+            else "Last recorded: stopped (live service state is not queried)",
+            color = if (lastRecordedRunning) BtopColors.Yellow else BtopColors.Dim,
+        )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
-                enabled = enabled && !running,
+                enabled = enabled && !startRequested,
                 onClick = {
                     onStart()
-                    running = true
+                    startRequested = true
                 },
                 modifier = Modifier.weight(1f),
             ) { Text("Start") }
             OutlinedButton(
-                enabled = running,
+                enabled = startRequested,
                 onClick = {
                     onStop()
-                    running = false
+                    startRequested = false
                 },
                 modifier = Modifier.weight(1f),
             ) { Text("Stop") }

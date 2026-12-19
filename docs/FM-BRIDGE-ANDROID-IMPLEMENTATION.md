@@ -16,10 +16,10 @@ admission-policy unit tests. It does **not** connect DroidRunner to FM Home.
 - Execution: no shell, PRoot, task handler, or device probe is present.
 - Credentials: no token, certificate, or private key is created or stored.
 
-The preference has no UI writer in this change, so the service remains
-unstartable through normal app flows until a separately reviewed configuration
-screen is added. The service is non-exported and cannot be started by another
-application.
+The Dashboard provides a local opt-in settings screen with explicit
+Start/Stop controls. The service is non-exported and cannot be started by
+another application. The screen does not provision credentials or register a
+worker.
 
 ## Preserved boundaries
 
@@ -58,8 +58,9 @@ The Dashboard now exposes an FM Bridge settings screen with a local opt-in
 switch and explicit Start/Stop controls. The switch persists only the enabled
 flag in app-private preferences; it does not start the service. Start requires
 the opt-in flag and sends the explicit start action. Disabling the switch sends
-the stop action. The screen labels the worker identity as not registered and
-the running state as not connected to transport.
+the stop action. The screen labels the worker identity as not registered and shows the last
+recorded local lifecycle state. It does not query the operating system for live
+service state, so this label is not proof that the service is currently alive.
 
 This UI does not provision credentials, register a worker, contact FM Home, or
 execute tasks. Service status shown in the screen is a local lifecycle hint,
