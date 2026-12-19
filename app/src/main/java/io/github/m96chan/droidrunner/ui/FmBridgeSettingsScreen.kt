@@ -36,7 +36,9 @@ fun FmBridgeSettingsScreen(
     var enabled by remember {
         mutableStateOf(preferences.getBoolean(FmBridgeService.KEY_ENABLED, false))
     }
-    var startRequested by remember { mutableStateOf(false) }
+    var startRequested by remember {
+        mutableStateOf(preferences.getBoolean(FmBridgeService.KEY_RUNNING, false))
+    }
     val lastRecordedRunning = remember {
         preferences.getBoolean(FmBridgeService.KEY_RUNNING, false)
     }
