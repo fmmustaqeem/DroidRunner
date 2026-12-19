@@ -1453,3 +1453,47 @@ The following PRs remain separate work items and must not be treated as merged m
 6. Record the exact APK build, signing identity, installation result, and device logs before calling a device test passed.
 
 **Audit snapshot:** GitHub Android CI passed for the seven PR heads listed above. All seven remained Open/Draft/not merged at the time of inspection. No claim is made that these changes are installed on the phone or released.
+
+
+---
+
+## FM device verification log — 19 December 2026
+
+This section records the FM user's observed ZTE device and the successful read-only GitHub Actions probe. It is specific to the FM-maintained fork and is not an upstream release or a general compatibility guarantee.
+
+### Device and app
+
+- Device: ZTE Z2352N.
+- Android: 13 / API 33.
+- ABI / architecture: ARM64 (arm64-v8a).
+- SoC: Unisoc T820 / Spreadtrum ums9620_2h10.
+- Installed app reported by the user: DroidRunner 0.1.3 (versionCode 1003).
+- Runtime bundle reported by the user: runner-2.337.0-ubuntu-24.04.3+runtime-0.3.0.
+- The runner binary subsequently reported version 2.338.2.
+
+### Successful read-only Device Probe
+
+- Target repository: [fmmustaqeem/Runner_Manager](https://github.com/fmmustaqeem/Runner_Manager).
+- Workflow: **FM Device Bridge — Read-only Device Probe**.
+- Run: [#49924217725](https://github.com/fmmustaqeem/Runner_Manager/actions/runs/49924217725).
+- Feature branch: feat/fm-device-bridge-readonly-probe.
+- Tested commit: b52f169af6790585110f841300dddc9ecc336f67.
+- Runner: android-Z2352N-857ec1.
+- Job: **Read-only ARM64 runner probe** — completed with conclusion success.
+- Reported architecture: aarch64.
+- Workspace writable: yes.
+- Runner temp directory writable: yes.
+- Checkout completed for fmmustaqeem/Runner_Manager.
+- Workflow token permissions observed in the log: Contents: read, Metadata: read.
+
+### What this proves — and what it does not
+
+**PASS:** The DroidRunner-hosted ZTE ARM64 self-hosted runner accepted and completed this harmless, read-only probe. The job verified architecture and workspace/temp writeability.
+
+**Not established by this probe:** a full Android build, arbitrary workflow compatibility, privileged device administration, package installation, FM Runner Manager's own runtime, or an FM-owned job executor. The probe explicitly did not install packages, create credentials, register a runner, start services, or execute user-supplied shell commands.
+
+### Safety and operating note
+
+A self-hosted runner executes workflow code on the device. Keep it scoped to the intended repository, review workflow changes before they run, and do not expose secrets to untrusted pull-request code. This successful probe is evidence for the tested runner/device/repository combination only.
+
+The FM Runner Manager product is being developed separately in [fmmustaqeem/Runner_Manager](https://github.com/fmmustaqeem/Runner_Manager). DroidRunner remains the currently verified worker used for this test; it is not yet replaced by FM Runner Manager's own runtime.
