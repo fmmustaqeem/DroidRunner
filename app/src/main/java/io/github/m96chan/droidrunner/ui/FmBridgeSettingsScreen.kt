@@ -36,9 +36,8 @@ fun FmBridgeSettingsScreen(
     var enabled by remember {
         mutableStateOf(preferences.getBoolean(FmBridgeService.KEY_ENABLED, false))
     }
-    var startRequested by remember { mutableStateOf(false) }
-    val lastRecordedRunning = remember {
-        preferences.getBoolean(FmBridgeService.KEY_RUNNING, false)
+    var startRequested by remember {
+        mutableStateOf(preferences.getBoolean(FmBridgeService.KEY_RUNNING, false))
     }
 
     Column(
@@ -75,9 +74,9 @@ fun FmBridgeSettingsScreen(
         Text("Not registered", color = BtopColors.Dim)
         Text("Service status", color = BtopColors.Cyan, style = MaterialTheme.typography.titleSmall)
         Text(
-            if (lastRecordedRunning) "Last recorded: start requested · not connected"
+            if (startRequested) "Last recorded: start requested · not connected"
             else "Last recorded: stopped (live service state is not queried)",
-            color = if (lastRecordedRunning) BtopColors.Yellow else BtopColors.Dim,
+            color = if (startRequested) BtopColors.Yellow else BtopColors.Dim,
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
