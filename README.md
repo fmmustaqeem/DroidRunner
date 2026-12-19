@@ -1413,3 +1413,43 @@ FM is developing a separate Android application, **FM Runner Manager** ([fmmusta
 - Mark every FM milestone as planned, partial, or verified against a real-device acceptance test. A runner reaching `Listening for Jobs` is not proof of a completed job.
 
 The FM replacement plan is maintained in [FM Runner Manager README](https://github.com/fmmustaqeem/Runner_Manager#fm-runner-direction--updated-2026-12-09).
+
+---
+
+## FM progress ledger — 15–19 December 2026
+
+This section records the FM-specific work reviewed on 19 December 2026. It distinguishes GitHub CI evidence from device-level verification. It does not replace upstream DroidRunner documentation or claim that any draft PR has shipped.
+
+### FM Home integration and workflow work
+
+| PR | Scope | GitHub status at audit | CI evidence | Device/runtime status |
+|---|---|---|---|---|
+| [#23](https://github.com/fmmustaqeem/DroidRunner/pull/23) | Wakil Workflow registry and metadata-only run-history workspace | Open, Draft, not merged | Android run #124: success | Workflow registry UI/data is not proof of a connected execution service |
+| [#22](https://github.com/fmmustaqeem/DroidRunner/pull/22) | Retain terminal session while navigating within the app | Open, Draft, not merged | Android run #122: success | App-navigation persistence still needs real-device verification; this does not by itself prove survival after process death |
+| [#21](https://github.com/fmmustaqeem/DroidRunner/pull/21) | Record FM progress and terminal lifecycle findings | Open, Draft, not merged | Android run #116: success | Documentation only |
+| [#20](https://github.com/fmmustaqeem/DroidRunner/pull/20) | Design private FM Home source provisioning | Open, Draft, not merged | Android run #109: success | Design is not a live private-source connection |
+| [#18](https://github.com/fmmustaqeem/DroidRunner/pull/18) | Bundle Python for the FM Home runtime | Open, Draft, not merged | Android run #107 and Runtime bundle run #2: success | Bundle CI passed; installation and execution on the target phone still require verification |
+| [#17](https://github.com/fmmustaqeem/DroidRunner/pull/17) | Isolate FM Home sidecar processes from Runner cleanup | Open, Draft, not merged | Android run #106: success | Process isolation needs device-level regression testing |
+| [#16](https://github.com/fmmustaqeem/DroidRunner/pull/16) | Add FM Home Actions screen | Open, Draft, not merged | Android run #104: success | The UI is not an enabled execution bridge; run actions remain gated pending authenticated connectivity |
+
+### Earlier terminal and PRoot work still requiring review
+
+The following PRs remain separate work items and must not be treated as merged merely because they are listed here:
+
+- [#12](https://github.com/fmmustaqeem/DroidRunner/pull/12) — floating window with persistent Ubuntu Terminal.
+- [#11](https://github.com/fmmustaqeem/DroidRunner/pull/11) — draggable floating Runner window and saved position.
+- [#10](https://github.com/fmmustaqeem/DroidRunner/pull/10) — Ubuntu Terminal outside the Activity lifecycle.
+- [#6](https://github.com/fmmustaqeem/DroidRunner/pull/6) — PRoot hard-link emulation.
+- [#5](https://github.com/fmmustaqeem/DroidRunner/pull/5) and [#4](https://github.com/fmmustaqeem/DroidRunner/pull/4) — link2symlink errno patch and regression verification.
+- [#3](https://github.com/fmmustaqeem/DroidRunner/pull/3), [#2](https://github.com/fmmustaqeem/DroidRunner/pull/2), and [#1](https://github.com/fmmustaqeem/DroidRunner/pull/1) — Start Shell, terminal controls, and app-private Ubuntu terminal foundation.
+
+### Audit rules and next steps
+
+1. Preserve existing terminal, floating-window, PRoot, runner, and runtime behavior; changes are additive only.
+2. Do not merge the Draft PRs until review, regression tests, and device checks are complete.
+3. Verify terminal continuity across Dashboard, Setup, PiP/floating window, app backgrounding, Activity recreation, and process death as distinct cases.
+4. Verify Python inside the installed APK runtime on the target ARM64 device; CI packaging success alone is insufficient.
+5. Keep FM Home worker execution disabled until authenticated connectivity, explicit scope, and policy checks are verified.
+6. Record the exact APK build, signing identity, installation result, and device logs before calling a device test passed.
+
+**Audit snapshot:** GitHub Android CI passed for the seven PR heads listed above. All seven remained Open/Draft/not merged at the time of inspection. No claim is made that these changes are installed on the phone or released.
