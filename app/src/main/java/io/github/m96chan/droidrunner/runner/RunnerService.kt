@@ -669,7 +669,11 @@ class RunnerService : Service() {
      */
     private fun listenerProcesses(): List<Int> {
         val marker = "${applicationInfo.nativeLibraryDir}/libproot.so"
-        return ProcessTree.pidsMatching(marker)
+        // Other app-owned PRoot services (for example FM Home) share the
+        // native PRoot binary. Only the official GitHub listener invocation
+        // includes this fixed guest command; matching both markers prevents
+        // the listener cleanup from sweeping an unrelated sidecar.
+        return ProcessTree.pidsMatching(marker, requiredMarker = RUNNER_COMMAND_MARKER)
             .flatMap { ProcessTree.treeOf(it) }
             .distinct()
     }
@@ -819,6 +823,7 @@ class RunnerService : Service() {
          */
         private const val GRACEFUL_STOP_MS = 20_000L
         private const val FORCED_STOP_MS = 5_000L
+        private const val RUNNER_COMMAND_MARKER = "/home/runner/run.sh"
     }
 
     /**
